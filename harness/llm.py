@@ -135,10 +135,15 @@ class LLMResponse:
 
 def build_payload(cfg: ModelConfig, req: ChatRequest) -> dict:
     t = cfg.tier(req.tier)
-    messages = req.messages
+    messages = list(req.messages)
     if t.cache_control and messages and messages[0].get("role") == "system" and isinstance(messages[0].get("content"), str):
         # an explicit cache breakpoint after the static prefix (anthropic models, via the gateway's message-level field); the text is untouched
-        messages = [{**messages[0], "cache_control": {"type": "ephemeral"}}, *messages[1:]]
+        messages[0] = {**messages[0], "cache_control": {"type": "ephemeral"}}
+    if req.schema and not req.tools and messages and messages[-1].get("role") == "user" and isinstance(messages[-1].get("content"), str):
+        # some gateway-routed models do not enforce response_format; put the schema in the message body as well so they know the exact keys
+        hint = "\n\nRequired JSON schema (reply with ONLY valid JSON matching this schema):\n" + json.dumps(req.schema, separators=(",", ":"))
+        if hint not in messages[-1]["content"]:
+            messages[-1] = {**messages[-1], "content": messages[-1]["content"] + hint}
     payload: dict = {"model": t.model, "messages": messages, "max_tokens": req.max_tokens or t.max_tokens}
     if req.tools:
         payload["tools"] = req.tools

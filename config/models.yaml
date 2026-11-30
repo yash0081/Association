@@ -15,7 +15,7 @@ http_retries: 2                       # extra tries on HTTP 408 / 429 / 5xx, wit
 tiers:
   cheap:
     model: deepseek/deepseek-v4.1-flash
-    max_tokens: 4096
+    max_tokens: 8192
     cache_control: false              # deepseek caches a repeated prefix by itself
     price_in_per_mtok: 0.30           # the gateway's listed price for this model (GET /v1/models)
     price_out_per_mtok: 1.20
@@ -23,7 +23,7 @@ tiers:
     # TEMPORARY: the strong tier runs on the cheap model while the loops are being debugged (no Opus calls).
     # To go back: model anthropic/claude-opus-5.5, cache_control true, prices 4.0 / 20.0 (or set ASSOC_MODEL_STRONG for one run).
     model: deepseek/deepseek-v4.1-flash
-    max_tokens: 8192
+    max_tokens: 16384
     cache_control: false
     price_in_per_mtok: 0.30           # the gateway's listed price for this model (GET /v1/models)
     price_out_per_mtok: 1.20
