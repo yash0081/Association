@@ -592,8 +592,10 @@ class Pipeline(unittest.TestCase):
 
     def test_the_markdown_is_the_doc(self):
         md = Path(self.res.outputs["markdown"]).read_text()
-        for needle in ("## Summary", "## High-level design", "## R1 Orders", "## R3 Nightly", "## Interfaces", "## Supporting code", "## Open issues"):
+        for needle in ("## Summary", "## High-level design", "## R3 Nightly", "## Unchanged flows", '<a id="R1"></a>**R1** **Orders**',
+                       "## Interfaces", "## Supporting code", "## Open issues"):
             self.assertIn(needle, md)
+        self.assertNotIn("## R1 Orders", md)
         self.assertIn("`purge_cache`", md)
 
     def test_the_summary_is_written_as_json(self):
@@ -723,7 +725,8 @@ class Cli(unittest.TestCase):
         self.assertIn("doc run ", text)
         self.assertIn("check changed lines: OK", text)
         self.assertEqual(sorted(x.name for x in out.iterdir()), ["checks.json", "doc.json", "doc.md"])
-        self.assertIn("## R1 Orders", (out / "doc.md").read_text())
+        self.assertIn("## R3 Nightly", (out / "doc.md").read_text())
+        self.assertIn("## Unchanged flows", (out / "doc.md").read_text())
 
     def test_the_rerun_check_runs_twice_and_compares_the_bytes(self):
         p = Pipe()

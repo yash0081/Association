@@ -259,6 +259,12 @@ class Renderer:
                 self.home_anchor.setdefault(bid, a)
         return sup, unplaced
 
+    def _row_has_content(self, r: dict, plans) -> bool:
+        for cell in (c for c in self.inp.cells if c.row == r["id"]):
+            if plans.get(cell.id) or self.cell_rec.get(cell.id, {}).get("requirements") or self.issues_of_cell.get(cell.id):
+                return True
+        return False
+
     # -- document ----------------------------------------------------------------------------------------------------------------
     def render(self) -> Rendered:
         ri = self.ri
@@ -268,8 +274,14 @@ class Renderer:
         self.header(side)
         self.hld(side)
         side["rows"] = []
+        unchanged_rows: list[dict] = []
         for r in self.rows:
-            side["rows"].append(self.row(r, plans))
+            if self._row_has_content(r, plans):
+                side["rows"].append(self.row(r, plans))
+            else:
+                unchanged_rows.append(r)
+        if unchanged_rows:
+            self.unchanged_rows_section(unchanged_rows, side)
         self.interfaces_section(side)
         self.supporting_section(plans, side)
         self.issues_section(side)
@@ -278,6 +290,21 @@ class Renderer:
         side["owned"] = self.owned
         md = "\n".join(self.out).rstrip("\n") + "\n"
         return Rendered(md, side, self.owned)
+
+    def unchanged_rows_section(self, rows: list[dict], side: dict) -> None:
+        self.anchors["unchanged-flows"] = "section"
+        self.w('<a id="unchanged-flows"></a>', "## Unchanged flows", "", "Flows with no changed or context code in this change:", "")
+        for r in rows:
+            rq = self.row_req.get(r["id"], {})
+            rid = rq.get("id") or _safe(r["id"])
+            name = rq.get("name") or r.get("name") or r["id"]
+            self.anchors[rid] = "row"
+            overview = r.get("overview") or ""
+            self.w(f'- <a id="{rid}"></a>**{rid}** **{name}**' + (f": {overview}" if overview else ""))
+            side["rows"].append({"id": rid, "anchor": rid, "hld_id": r["id"], "name": name, "overview": overview,
+                                 "requirement": {"id": rid, "text": rq.get("text", "")},
+                                 "triggers": list(self.inp.rows_info.get(r["id"], {}).get("triggers", [])), "cells": [], "unchanged": True})
+        self.w("")
 
     def header(self, side: dict) -> None:
         m = self.ri.meta
