@@ -50,7 +50,7 @@ def _default_runner(repo: str, base: str, head: str, use_cache: bool,
     t0 = time.monotonic()
     log(f"[index] indexing {repo} ({base}..{head})...")
     repo_obj, changed, info = index_repo(repo, str(index_out), base, head)
-    log(f"[index] {len(changed)} changed files in {info.get('seconds', 0):.1f}s")
+    log(f"[index] {len(changed)} changed blocks in {info.get('seconds', 0):.1f}s")
 
     cfg = DocConfig.load()
     llm = GatewayClient(ModelConfig.load())
@@ -65,7 +65,7 @@ def _default_runner(repo: str, base: str, head: str, use_cache: bool,
         raise RuntimeError(res.error or "pipeline failed without producing doc.json")
     doc_json = Path(res.outputs["json"])
     elapsed = time.monotonic() - t0
-    summary = f"done in {elapsed:.1f}s · ${res.cost_usd:.4f}"
+    summary = f"done in {elapsed:.1f}s · ${res.cost():.4f}"
     log(f"[done] {summary} -> {doc_json}")
     return doc_json, summary
 

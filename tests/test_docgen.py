@@ -861,6 +861,33 @@ class HtmlAndServe(unittest.TestCase):
                 srv.server_close()
                 t.join(timeout=2)
 
+    def test_default_runner_uses_real_doc_result_fields(self):
+        from unittest import mock
+        from docgen.pipeline import DocResult, StageRecord
+        from docgen.serve import _default_runner
+
+        with tempfile.TemporaryDirectory() as d:
+            out_json = Path(d) / "doc.json"
+            out_json.write_text("{}", encoding="utf8")
+            fake_res = DocResult(
+                id="r1", dir=Path(d),
+                stages=[StageRecord(name="map", status="ok", seconds=1.0, cost=0.0123)],
+                seconds=1.0,
+                outputs={"json": str(out_json)},
+            )
+            logs: list[str] = []
+
+            async def fake_run_doc(*args, **kwargs):
+                return fake_res
+
+            with mock.patch("mapper.__main__.index_repo", return_value=(object(), {"b1", "b2"}, {"base": "a", "head": "b", "seconds": 0.2})), \
+                 mock.patch("harness.GatewayClient", return_value=object()), \
+                 mock.patch("docgen.pipeline.run_doc", side_effect=fake_run_doc):
+                p, summary = _default_runner(d, "HEAD~1", "HEAD", True, Path(d), Path(d), logs.append)
+            self.assertEqual(p, out_json)
+            self.assertIn("$0.0123", summary)
+            self.assertTrue(any("2 changed blocks" in line for line in logs))
+
 
 if __name__ == "__main__":
     unittest.main()
