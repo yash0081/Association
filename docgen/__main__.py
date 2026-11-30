@@ -60,8 +60,9 @@ def main(argv=None) -> int:
     if a.out and first.outputs:
         d = Path(a.out)
         d.mkdir(parents=True, exist_ok=True)
-        for k in ("markdown", "json", "checks"):
-            shutil.copy2(first.outputs[k], d / Path(first.outputs[k]).name)
+        for k in ("markdown", "json", "html", "checks"):
+            if k in first.outputs:
+                shutil.copy2(first.outputs[k], d / Path(first.outputs[k]).name)
     if a.rerun_check and cache is not None and first.ok:
         print("\n--- rerun on the cache ---")
         code = max(code, once())

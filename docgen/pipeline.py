@@ -40,6 +40,7 @@ from slices import run_slices
 
 from .checks import check_anchors, check_changed_lines, check_deterministic
 from .config import DocConfig
+from .html import render_html
 from .load import render_input
 from .render import render
 
@@ -357,8 +358,9 @@ def render_stage(ctx: Ctx) -> tuple[StageRecord, dict]:
                   "deterministic": check_deterministic((a.markdown, js), (b.markdown, json.dumps(b.sidecar, indent=1, ensure_ascii=False, sort_keys=False)))}
         (out_dir / "doc.md").write_text(a.markdown, encoding="utf8")
         (out_dir / "doc.json").write_text(js + "\n", encoding="utf8")
+        (out_dir / "doc.html").write_text(render_html(a.sidecar), encoding="utf8")
         (out_dir / "checks.json").write_text(json.dumps(checks, indent=1, ensure_ascii=False) + "\n", encoding="utf8")
-        outputs = {"markdown": str(out_dir / "doc.md"), "json": str(out_dir / "doc.json"), "checks": str(out_dir / "checks.json")}
+        outputs = {"markdown": str(out_dir / "doc.md"), "json": str(out_dir / "doc.json"), "html": str(out_dir / "doc.html"), "checks": str(out_dir / "checks.json")}
         rec.counts = {**{k: a.sidecar["summary"][k] for k in ("rows", "cells", "requirements")}, "anchors": checks["anchors"]["anchors"], "lines": len(a.markdown.splitlines()),
                       "changed_lines": checks["changed_lines"]["changed_lines"]}
         rec.status = "ok"

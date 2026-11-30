@@ -1,0 +1,3 @@
+#!/bin/sh
+# doc-serve <doc.json | out_dir | run_dir> [--port 8765]   (see docgen/serve.py)
+PYTHONPATH="$(dirname "$0")${PYTHONPATH:+:$PYTHONPATH}" exec "${PYTHON:-python3}" -m docgen.serve "$@"

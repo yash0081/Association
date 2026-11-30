@@ -724,7 +724,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 0, text)
         self.assertIn("doc run ", text)
         self.assertIn("check changed lines: OK", text)
-        self.assertEqual(sorted(x.name for x in out.iterdir()), ["checks.json", "doc.json", "doc.md"])
+        self.assertEqual(sorted(x.name for x in out.iterdir()), ["checks.json", "doc.html", "doc.json", "doc.md"])
         self.assertIn("## R3 Nightly", (out / "doc.md").read_text())
         self.assertIn("## Unchanged flows", (out / "doc.md").read_text())
 
@@ -743,6 +743,47 @@ class Cli(unittest.TestCase):
             code = cli.main([p.s["repo"].path, "--runs", str(p.root / "runs")])
         self.assertEqual(code, 2)
         self.assertIn("no key", err.getvalue())
+
+
+class HtmlAndServe(unittest.TestCase):
+    def test_render_html_embeds_sidecar_and_escapes_script_close(self):
+        from docgen import render_html
+        ri, _, _ = world(meta={"title": "Demo </script> & Co"})
+        side = render(ri).sidecar
+        html = render_html(side)
+        self.assertIn("<!doctype html>", html)
+        self.assertIn("Demo &lt;/script&gt; &amp; Co", html)
+        self.assertNotIn("Demo </script>", html)
+        self.assertIn("Functional Decompositions", html)
+
+    def test_serve_serves_html_and_json_from_dir_or_file(self):
+        import threading
+        import urllib.request
+        from docgen.serve import make_server, resolve_doc_json
+        ri, _, _ = world()
+        side = render(ri).sidecar
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "doc.json"
+            p.write_text(json.dumps(side), encoding="utf8")
+            self.assertEqual(resolve_doc_json(d), p)
+            self.assertEqual(resolve_doc_json(p), p)
+            srv, _ = make_server(d, "127.0.0.1", 0)
+            host, port = srv.server_address
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                with urllib.request.urlopen(f"http://{host}:{port}/") as r:
+                    self.assertEqual(r.status, 200)
+                    body = r.read().decode("utf8")
+                    self.assertIn("<!doctype html>", body)
+                    self.assertIn("R1.C1.1", body)
+                with urllib.request.urlopen(f"http://{host}:{port}/doc.json") as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(json.loads(r.read())["summary"], side["summary"])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                t.join(timeout=2)
 
 
 if __name__ == "__main__":
