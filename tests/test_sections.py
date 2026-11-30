@@ -644,5 +644,63 @@ class Phase20(unittest.TestCase):
         self.assertEqual(j["blocks"][0]["sections"][0]["cells"], [f"{x}/shop" for x in self.rows])
 
 
+class MultiColumnSingleRowSlicing(unittest.TestCase):
+    def test_block_spanning_two_columns_in_one_row_splits_by_column_callees_and_slices(self):
+        from slices import BlockIn, SlicesConfig, SlicesInput, run_slices
+
+        src = (
+            "def checkout(order):\n"
+            "    row = load_order(order)\n"
+            "    save_draft(row)\n"
+            "    charge_card(row)\n"
+            "    record_receipt(row)\n"
+            "    return row\n"
+        )
+        bid = "src/checkout.py::checkout"
+        refs = (
+            Ref(2, "call", "src/db.py::load_order", None, "load_order"),
+            Ref(3, "call", "src/db.py::save_draft", None, "save_draft"),
+            Ref(4, "call", "src/pay.py::charge_card", None, "charge_card"),
+            Ref(5, "call", "src/pay.py::record_receipt", None, "record_receipt"),
+        )
+        ctx = BlockCtx(
+            bid, "src/checkout.py", 1, 6, "checkout", "function",
+            column="db", rows=("R1",), cells=("R1/db", "R1/pay"), home="R1/db",
+            refs=refs, columns=("db", "pay"),
+        )
+        inp = SectionsInput(
+            blocks={bid: ctx},
+            text=lambda p: src if p == "src/checkout.py" else None,
+            row_blocks={"R1": {bid, "src/db.py::load_order", "src/db.py::save_draft", "src/pay.py::charge_card", "src/pay.py::record_receipt"}},
+            fingerprints={},
+            doc_cells=frozenset({"R1/db", "R1/pay"}),
+            block_columns={
+                "src/db.py::load_order": "db",
+                "src/db.py::save_draft": "db",
+                "src/pay.py::charge_card": "pay",
+                "src/pay.py::record_receipt": "pay",
+            },
+        )
+        sres = run(inp, cfg=SectionsConfig(min_lines=4, use_llm=False))
+        brec = sres.blocks[bid]
+        self.assertIsNone(brec.skipped)
+        cols_seen = {s["column"] for s in brec.sections}
+        self.assertEqual(cols_seen, {"db", "pay"})
+        pay_secs = [s for s in brec.sections if s["column"] == "pay"]
+        self.assertTrue(all(s["cells"] == ["R1/pay"] for s in pay_secs))
+
+        # Feeds directly into slices.run_slices with the standard value/cost budget gate
+        sl_inp = SlicesInput(
+            blocks={bid: BlockIn(bid, "src/checkout.py", 1, 6, "R1/db", ("R1/db", "R1/pay"), "db", "checkout", brec.sections, "changed", frozenset(range(1, 7)))},
+            cell_order={"R1/db": 0, "R1/pay": 1},
+            cell_info={"R1/db": ("R1", "Checkout"), "R1/pay": ("R1", "Checkout")},
+            text=lambda p: src if p == "src/checkout.py" else None,
+            column_names={"db": "Database", "pay": "Payments"},
+        )
+        sl_res = run_slices(sl_inp, SlicesConfig(min_value=2, min_share=0.1, min_reveal_lines=1))
+        self.assertEqual(sl_res.blocks[bid].decision, "sliced")
+        self.assertEqual({r.cell for r in sl_res.blocks[bid].reveals}, {"R1/db", "R1/pay"})
+
+
 if __name__ == "__main__":
     unittest.main()

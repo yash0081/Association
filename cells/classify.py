@@ -23,7 +23,8 @@ from .config import CellsConfig
 from .model import BlockInfo, Cell, CellsInput, Doc
 from .prompts import cell_classifier_prompt
 
-ANSWER_SCHEMA = {"type": "array", "items": obj({"block_id": {"type": "string"}, "cell": {"type": "string"}, "reason": {"type": "string"}},
+ANSWER_SCHEMA = {"type": "array", "items": obj({"block_id": {"type": "string"}, "cell": {"type": "string"}, "reason": {"type": "string"},
+                                                  "also_cells": {"type": "array", "items": {"type": "string"}}},
                                                 ["block_id", "cell", "reason"])}
 SUPPORTING, UNSURE = "supporting", "unsure"
 
@@ -56,6 +57,7 @@ class Choice:
     reason: str
     by: str                                     # model | no_neighbor | budget | invalid_answer | call_failed
     tier: str | None = None
+    also_cells: tuple[str, ...] = ()
 
 
 @dataclass
@@ -127,29 +129,45 @@ def fit(it: Item, budget: int, neighbors_shown: int) -> tuple[str, list[str]]:
 
 
 # ---- answers -------------------------------------------------------------------------------------------------------------------------
-def check_answers(text: str | None, asked: dict[str, list[str]]) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
-    """(accepted block -> (cell, reason), rejected block -> why). ``asked``: block -> the cells that were offered for it."""
+def check_answers_full(text: str | None, asked: dict[str, list[str]]) -> tuple[dict[str, tuple[str, str, tuple[str, ...]]], dict[str, str]]:
+    """(accepted block -> (cell, reason, also_cells), rejected block -> why). ``asked``: block -> the cells that were offered for it."""
     data, err = parse_reply(text, ANSWER_SCHEMA)
     if err:
         return {}, {b: f"the answer was not a valid JSON array of {{block_id, cell, reason}} ({err})" for b in asked}
-    seen: dict[str, list[tuple[str, str]]] = {}
+    seen: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {}
     for a in data:
-        seen.setdefault(a["block_id"], []).append((a["cell"].strip(), a["reason"].strip()))
-    ok: dict[str, tuple[str, str]] = {}
+        raw_also = a.get("also_cells") or []
+        also = tuple(dict.fromkeys(str(x).strip() for x in raw_also if str(x).strip()))
+        seen.setdefault(a["block_id"], []).append((a["cell"].strip(), a["reason"].strip(), also))
+    ok: dict[str, tuple[str, str, tuple[str, ...]]] = {}
     bad: dict[str, str] = {}
     for b, cells in asked.items():
         got = seen.get(b)
         if not got:
             bad[b] = "no answer for this block"
-        elif len({c for c, _ in got}) > 1:
+        elif len({c for c, _, _ in got}) > 1:
             bad[b] = "answered with different cells"
         elif got[0][0].lower() in (SUPPORTING, UNSURE):
-            ok[b] = (got[0][0].lower(), got[0][1])
+            ok[b] = (got[0][0].lower(), got[0][1], ())
         elif got[0][0] not in cells:
             bad[b] = f"cell {got[0][0]!r} is not in the candidate list ({', '.join(cells)})"
         else:
-            ok[b] = got[0]
+            cell, reason, also = got[0]
+            bad_also = [x for x in also if x not in cells]
+            if bad_also:
+                bad[b] = f"also_cells {bad_also!r} not in the candidate list ({', '.join(cells)})"
+            else:
+                # Keep only distinct extra cells in the same row as the chosen cell
+                row_prefix = cell.split("/", 1)[0] if "/" in cell else ""
+                extras = tuple(x for x in also if x != cell and (not row_prefix or x.split("/", 1)[0] == row_prefix))
+                ok[b] = (cell, reason, extras)
     return ok, bad
+
+
+def check_answers(text: str | None, asked: dict[str, list[str]]) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """(accepted block -> (cell, reason), rejected block -> why). ``asked``: block -> the cells that were offered for it."""
+    ok, bad = check_answers_full(text, asked)
+    return {b: (c, r) for b, (c, r, _) in ok.items()}, bad
 
 
 def _messages(system: str, texts: list[str], note: dict[str, str] | None) -> list[dict]:
@@ -213,9 +231,9 @@ async def classify(llm, items: list[Item], cfg: CellsConfig | None = None, budge
                 why = {b: f"the call failed ({str(e)[:120]})" for b in pending}
                 continue
             reached = True
-            ok, bad = check_answers(resp.content, {b: shown for b, (_, shown) in pending.items()})
-            for b, (cell, reason) in ok.items():
-                res.choices[b] = Choice(b, cell, reason, "model", tier)
+            ok, bad = check_answers_full(resp.content, {b: shown for b, (_, shown) in pending.items()})
+            for b, (cell, reason, also) in ok.items():
+                res.choices[b] = Choice(b, cell, reason, "model", tier, also)
             pending = {b: pending[b] for b in bad}
             why = bad
         for b in pending:

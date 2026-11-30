@@ -103,9 +103,11 @@ async def run_cells(llm, inp: CellsInput, cfg: CellsConfig | None = None, out_di
         elif ch.cell == UNSURE:
             problems.append({"kind": "unsure", "block": b, "status": inp.blocks[b].status, "reason": ch.reason, "by": ch.by, "flags": list(todo[b].flags)})
         else:
-            cell = doc.by_id[ch.cell]
-            home[b] = cell
-            add(b, cell, True, "classifier")
+            chosen = [doc.by_id[ch.cell]] + [doc.by_id[e] for e in ch.also_cells if e in doc.by_id and e != ch.cell]
+            chosen.sort(key=lambda c: c.order)
+            home[b] = chosen[0]
+            for i, c in enumerate(chosen):
+                add(b, c, i == 0, "classifier")
     for cid, ents in members.items():
         for e in ents.values():
             e.home_cell = home[e.block].id

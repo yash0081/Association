@@ -57,6 +57,7 @@ class BlockCtx:
     refs: tuple[Ref, ...] = ()
     callers: tuple[Caller, ...] = ()
     changed_lines: frozenset[int] | None = None        # None: not known (every line of a changed block then counts as changed)
+    columns: tuple[str, ...] = ()                      # distinct columns across the block's cells, doc order
 
     @property
     def lines(self) -> int:
@@ -73,6 +74,7 @@ class SectionsInput:
     meta: dict[str, BlockMeta] = field(default_factory=dict)       # callees (and callers) for names and view_callee
     row_info: dict[str, tuple[str, str]] = field(default_factory=dict)         # row id -> (name, description)
     classes: dict[str, tuple[frozenset[str], bool]] = field(default_factory=dict)       # class name -> (ancestor names, chain fully resolved)
+    block_columns: dict[str, str] = field(default_factory=dict)    # block id -> single mapped column (for multi-column block slicing)
 
     def __post_init__(self):
         self._rows_of: dict[str, frozenset[str]] | None = None

@@ -40,8 +40,9 @@ PROMPT = """You place code blocks into cells of a design doc grid (row = product
 column = component). For each block you get its signature, file, facts, and
 the cells of its strongest neighbors. Choose the best cell from the candidates, or
 "supporting" if it belongs to no flow (helpers, dead code), or "unsure".
-Return JSON: [{block_id, cell | "supporting" | "unsure", reason}]. One-line reasons.
+Return JSON: [{block_id, cell | "supporting" | "unsure", reason, also_cells?}]. One-line reasons.
 Do not invent cells not in the candidate list.
+If a block genuinely implements distinct work for more than one column in the same row (e.g. a column conflict), you may include those extra candidate cell IDs in optional `also_cells` (same row as `cell`, only when worthy of slicing across columns).
 """
 
 BM = {"d1": "db", "d2": "db", "q1": "db", "p1": "pay", "z1": "pay", "a1": "api", "a2": "api", "a3": "api", "a4": "api", "u1": "api", "u2": "api",
@@ -456,6 +457,41 @@ class Phase20(unittest.TestCase):
         j = json.loads((self.tmp / "cells.json").read_text())
         self.assertEqual([c["id"] for c in j["cells"]], ["orders/shop", "nightly/shop", "nightly/tools", "users/shop"])
         self.assertEqual(j["scope"], {"changed": 1, "context": 1, "blocks": 2, "placed_by_rows_and_columns": 2, "ambiguous": 0, "not_in_hld": 0})
+
+
+class MultiColumnClassifier(unittest.TestCase):
+    def test_classifier_also_cells_places_block_across_columns_in_same_row(self):
+        from cells.classify import check_answers_full
+        # Valid also_cells in the same row are accepted; cross-row entries are filtered out; unknown entries are rejected
+        reply = json.dumps([{"block_id": "m1", "cell": "orders/db", "also_cells": ["orders/pay", "users/pay"], "reason": "spans db and pay"}])
+        ok, bad = check_answers_full(reply, {"m1": ["orders/db", "orders/pay", "users/pay"]})
+        self.assertEqual(bad, {})
+        self.assertEqual(ok["m1"], ("orders/db", "spans db and pay", ("orders/pay",)))
+
+        bad_reply = json.dumps([{"block_id": "m1", "cell": "orders/db", "also_cells": ["orders/ghost"], "reason": "bad"}])
+        ok2, bad2 = check_answers_full(bad_reply, {"m1": ["orders/db", "orders/pay"]})
+        self.assertEqual(ok2, {})
+        self.assertIn("also_cells", bad2["m1"])
+
+        # End-to-end through run_cells: m1 lands in BOTH orders/db (home) and orders/pay (reference)
+        inp = world()
+        def reply_fn(tier, ids):
+            ans = []
+            for b in ids:
+                if b == "m1":
+                    ans.append({"block_id": "m1", "cell": "orders/db", "also_cells": ["orders/pay"], "reason": "does db + pay"})
+                else:
+                    ans.append({"block_id": b, "cell": "supporting", "reason": "helper"})
+            return Reply(content=json.dumps(ans))
+        res = run(inp, Mock(reply_fn))
+        self.assertEqual(res.home["m1"], "orders/db")
+        db_m1 = [e for e in res.cells["orders/db"] if e.block == "m1"]
+        pay_m1 = [e for e in res.cells["orders/pay"] if e.block == "m1"]
+        self.assertEqual(len(db_m1), 1)
+        self.assertTrue(db_m1[0].home)
+        self.assertEqual(len(pay_m1), 1)
+        self.assertFalse(pay_m1[0].home)
+        self.assertEqual(pay_m1[0].home_cell, "orders/db")
 
 
 if __name__ == "__main__":

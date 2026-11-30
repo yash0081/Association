@@ -67,6 +67,7 @@ def block_facts(ctx: BlockCtx, inp: SectionsInput, syn: Syntax) -> BlockFacts:
     refs: dict[int, list[Ref]] = {}
     exclusive: dict[int, tuple[frozenset[str], list[str]]] = {}
     foreign: dict[int, tuple[str, list[str]]] = {}
+    other_cols = frozenset(ctx.columns) - {ctx.column} if len(ctx.columns) > 1 else frozenset()
     for r in ctx.refs:
         if not (ctx.start <= r.line <= ctx.end):
             continue
@@ -81,6 +82,10 @@ def block_facts(ctx: BlockCtx, inp: SectionsInput, syn: Syntax) -> BlockFacts:
             c = thing_col.get(t)
             if c is not None and c != ctx.column:
                 count.setdefault(c, []).append(t)
+        if other_cols and r.kind in CALL_KINDS and r.target and r.target != ctx.id:
+            tc = inp.block_columns.get(r.target)
+            if tc in other_cols:
+                count.setdefault(tc, []).append(_callee_name(inp, r))
         if count:
             col = sorted(count, key=lambda c: (-len(count[c]), c))[0]
             have = foreign.get(r.line)

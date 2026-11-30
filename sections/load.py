@@ -109,13 +109,15 @@ def inputs_from_run(run_dir: str | Path, index_dir: str | Path, repo, cfg: Secti
                     metas[cm.id] = cm
                 callers.append(Caller(e.source, e.source.split("::", 1)[0], e.line))
         rows = tuple(dict.fromkeys(c["row"] for c in cs))
+        cols = tuple(dict.fromkeys(c["column"] for c in cs))
         status = "changed" if bid in changed else "context"
         ctxs[bid] = BlockCtx(bid, m.file, m.start, m.end, m.name_path, m.kind, cs[0]["column"], rows, tuple(c["id"] for c in cs), cs[0]["id"], status,
                              tuple(sorted(refs, key=lambda r: (r.line, r.kind, r.target or r.external or ""))),
                              tuple(sorted(set(callers), key=lambda c: (c.block, c.line))),
-                             diff.get(m.file) if diff and status == "changed" else None)
+                             diff.get(m.file) if diff and status == "changed" else None, cols)
     doc_cells = frozenset(c["id"] for c in cells_json["cells"])
-    return SectionsInput(ctxs, repo.read_text, row_blocks, fingerprints, doc_cells, metas, row_info, class_table(repo))
+    mapped_cols = {b: c for b, c in block_map.items() if c != "unmapped" and not c.startswith("conflict(")}
+    return SectionsInput(ctxs, repo.read_text, row_blocks, fingerprints, doc_cells, metas, row_info, class_table(repo), mapped_cols)
 
 
 def class_table(repo) -> dict[str, tuple[frozenset[str], bool]]:
