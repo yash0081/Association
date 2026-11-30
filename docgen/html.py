@@ -570,7 +570,7 @@ function renderTopbar() {
 }
 
 let pollTimer = null;
-let lastDocVersion = 0;
+let lastDocVersion = "";
 
 function renderRunbar() {
   const wrap = document.getElementById("runbar-wrap");
@@ -633,8 +633,8 @@ async function pollStatus() {
     state.runSummary = st.summary || "";
     if (st.running && !pollTimer) pollTimer = setInterval(pollStatus, 1000);
     if (!st.running && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    if (st.doc_ready && (st.doc_version || 0) > lastDocVersion) {
-      lastDocVersion = st.doc_version || 1;
+    if (st.doc_ready && st.doc_version && st.doc_version !== lastDocVersion) {
+      lastDocVersion = st.doc_version;
       const dr = await fetch("/doc.json");
       if (dr.ok) {
         DOC = await dr.json();

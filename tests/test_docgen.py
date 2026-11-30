@@ -851,7 +851,7 @@ class HtmlAndServe(unittest.TestCase):
                         break
                     time.sleep(0.05)
                 self.assertTrue(st["doc_ready"])
-                self.assertEqual(st["doc_version"], 1)
+                self.assertTrue(bool(st["doc_version"]))
                 self.assertIn("done in 0.1s", st["summary"])
                 self.assertTrue(any("[mock]" in line for line in st["log"]))
                 with urllib.request.urlopen(f"http://{host}:{port}/doc.json") as r:

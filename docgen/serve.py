@@ -93,7 +93,7 @@ def make_server(
         "error": None,
         "summary": "",
         "doc_json": initial_doc,
-        "doc_version": 1 if initial_doc else 0,
+        "doc_version": f"{time.time_ns()}:{initial_doc}" if initial_doc else "",
     }
 
     def append_log(msg: str) -> None:
@@ -107,7 +107,7 @@ def make_server(
             doc_json, summary = run_fn(repo, base, head, use_cache, runs_path, index_path, append_log)
             with lock:
                 state["doc_json"] = doc_json
-                state["doc_version"] += 1
+                state["doc_version"] = f"{time.time_ns()}:{doc_json}"
                 state["summary"] = summary
                 state["error"] = None
         except Exception as e:
