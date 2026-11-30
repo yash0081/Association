@@ -1,0 +1,286 @@
+{
+  "edges": [
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L1",
+      "target": "ref_react",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L2",
+      "target": "button",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L2",
+      "target": "button_usetoggle",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L3",
+      "target": "button",
+      "type_only": true,
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L3",
+      "target": "button_buttonprops",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L5",
+      "target": "app_describe",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L9",
+      "target": "app_panel",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "app_panel",
+      "source_file": "App.tsx",
+      "source_location": "L10",
+      "target": "app_panel_render",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L15",
+      "target": "app_app",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app",
+      "source_file": "App.tsx",
+      "source_location": "L17",
+      "target": "app_describe",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app",
+      "source_file": "App.tsx",
+      "source_location": "L20",
+      "target": "app_panel",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "button",
+      "source_file": "Button.tsx",
+      "source_location": "L1",
+      "target": "ref_react",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "button",
+      "source_file": "Button.tsx",
+      "source_location": "L3",
+      "target": "button_buttonprops",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "button",
+      "source_file": "Button.tsx",
+      "source_location": "L8",
+      "target": "button_usetoggle",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "button",
+      "source_file": "Button.tsx",
+      "source_location": "L13",
+      "target": "button_button",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "App.tsx",
+      "source_location": "L2",
+      "target": "button_button",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app",
+      "source_file": "App.tsx",
+      "source_location": "L16",
+      "target": "button_usetoggle",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app",
+      "source_file": "App.tsx",
+      "source_location": "L21",
+      "target": "button_button",
+      "weight": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app",
+      "label": "App.tsx",
+      "source_file": "App.tsx",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_describe",
+      "label": "describe()",
+      "source_file": "App.tsx",
+      "source_location": "L5"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_panel",
+      "label": "Panel",
+      "metadata": {
+        "type_path": "Panel"
+      },
+      "source_file": "App.tsx",
+      "source_location": "L9"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_panel_render",
+      "label": ".render()",
+      "source_file": "App.tsx",
+      "source_location": "L10"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_app",
+      "label": "App()",
+      "source_file": "App.tsx",
+      "source_location": "L15"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "button",
+      "label": "Button.tsx",
+      "source_file": "Button.tsx",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "button_buttonprops",
+      "label": "ButtonProps",
+      "metadata": {
+        "type_path": "ButtonProps"
+      },
+      "source_file": "Button.tsx",
+      "source_location": "L3"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "button_usetoggle",
+      "label": "useToggle()",
+      "source_file": "Button.tsx",
+      "source_location": "L8"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "button_button",
+      "label": "Button()",
+      "source_file": "Button.tsx",
+      "source_location": "L13"
+    }
+  ]
+}

@@ -1,0 +1,500 @@
+{
+  "edges": [
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L1",
+      "target": "store",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L1",
+      "target": "store_store",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L1",
+      "target": "store_loggingstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L1",
+      "target": "store_createstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L1",
+      "target": "store_clone",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L3",
+      "target": "app_render",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L7",
+      "target": "app_boot",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L14",
+      "target": "app_app",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "app_app",
+      "source_file": "app.js",
+      "source_location": "L15",
+      "target": "app_app_constructor",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "app_app",
+      "source_file": "app.js",
+      "source_location": "L19",
+      "target": "app_app_increment",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "app",
+      "source_file": "app.js",
+      "source_location": "L25",
+      "target": "app_plain",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "context": "argument",
+      "relation": "indirect_call",
+      "source": "app_boot",
+      "source_file": "app.js",
+      "source_location": "L9",
+      "target": "app_render",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app_increment",
+      "source_file": "app.js",
+      "source_location": "L21",
+      "target": "app_render",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "store",
+      "source_file": "store.js",
+      "source_location": "L2",
+      "target": "store_clone",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "store",
+      "source_file": "store.js",
+      "source_location": "L6",
+      "target": "store_store",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "store_store",
+      "source_file": "store.js",
+      "source_location": "L7",
+      "target": "store_store_constructor",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "store_store",
+      "source_file": "store.js",
+      "source_location": "L12",
+      "target": "store_store_subscribe",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "store_store",
+      "source_file": "store.js",
+      "source_location": "L17",
+      "target": "store_store_set",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "store_store",
+      "source_file": "store.js",
+      "source_location": "L22",
+      "target": "store_store_notify",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "store",
+      "source_file": "store.js",
+      "source_location": "L27",
+      "target": "store_loggingstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "store_loggingstore",
+      "source_file": "store.js",
+      "source_location": "L28",
+      "target": "store_loggingstore_set",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "store",
+      "source_file": "store.js",
+      "source_location": "L34",
+      "target": "store_createstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "store_store_constructor",
+      "source_file": "store.js",
+      "source_location": "L8",
+      "target": "store_clone",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "store_store_set",
+      "source_file": "store.js",
+      "source_location": "L18",
+      "target": "store_clone",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "store_store_set",
+      "source_file": "store.js",
+      "source_location": "L19",
+      "target": "store_store_notify",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "store_createstore",
+      "source_file": "store.js",
+      "source_location": "L34",
+      "target": "store_store",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_boot",
+      "source_file": "app.js",
+      "source_location": "L8",
+      "target": "store_createstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "app_boot",
+      "source_file": "app.js",
+      "source_location": "L11",
+      "target": "store_clone",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "type",
+      "relation": "inherits",
+      "source": "store_loggingstore",
+      "source_file": "store.js",
+      "source_location": "L27",
+      "target": "store_store",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app_constructor",
+      "source_file": "app.js",
+      "source_location": "L16",
+      "target": "store_loggingstore",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "context": "call",
+      "relation": "calls",
+      "source": "app_app_increment",
+      "source_file": "app.js",
+      "source_location": "L20",
+      "target": "store_loggingstore_set",
+      "weight": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app",
+      "label": "app.js",
+      "source_file": "app.js",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_render",
+      "label": "render()",
+      "source_file": "app.js",
+      "source_location": "L3"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_boot",
+      "label": "boot()",
+      "source_file": "app.js",
+      "source_location": "L7"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "_ts_fields": {
+        "store": "LoggingStore"
+      },
+      "file_type": "code",
+      "id": "app_app",
+      "label": "App",
+      "metadata": {
+        "type_path": "App"
+      },
+      "source_file": "app.js",
+      "source_location": "L14"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_app_constructor",
+      "label": ".constructor()",
+      "source_file": "app.js",
+      "source_location": "L15"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_app_increment",
+      "label": ".increment()",
+      "source_file": "app.js",
+      "source_location": "L19"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "app_plain",
+      "label": "plain",
+      "source_file": "app.js",
+      "source_location": "L25"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store",
+      "label": "store.js",
+      "source_file": "store.js",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_clone",
+      "label": "clone()",
+      "source_file": "store.js",
+      "source_location": "L2"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_store",
+      "label": "Store",
+      "metadata": {
+        "type_path": "Store"
+      },
+      "source_file": "store.js",
+      "source_location": "L6"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_store_constructor",
+      "label": ".constructor()",
+      "source_file": "store.js",
+      "source_location": "L7"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_store_subscribe",
+      "label": ".subscribe()",
+      "source_file": "store.js",
+      "source_location": "L12"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_store_set",
+      "label": ".set()",
+      "source_file": "store.js",
+      "source_location": "L17"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_store_notify",
+      "label": ".notify()",
+      "source_file": "store.js",
+      "source_location": "L22"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_loggingstore",
+      "label": "LoggingStore",
+      "metadata": {
+        "type_path": "LoggingStore"
+      },
+      "source_file": "store.js",
+      "source_location": "L27"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_loggingstore_set",
+      "label": ".set()",
+      "source_file": "store.js",
+      "source_location": "L28"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "store_createstore",
+      "label": "createStore()",
+      "source_file": "store.js",
+      "source_location": "L34"
+    }
+  ]
+}

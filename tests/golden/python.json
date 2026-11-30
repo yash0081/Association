@@ -1,0 +1,497 @@
+{
+  "edges": [
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "models",
+      "source_file": "models.py",
+      "source_location": "L4",
+      "target": "math",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "models",
+      "source_file": "models.py",
+      "source_location": "L7",
+      "target": "models_fmt_money",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "models",
+      "source_file": "models.py",
+      "source_location": "L12",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "models_account",
+      "source_file": "models.py",
+      "source_location": "L15",
+      "target": "models_account_init",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "models_account",
+      "source_file": "models.py",
+      "source_location": "L19",
+      "target": "models_account_deposit",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "models_account",
+      "source_file": "models.py",
+      "source_location": "L23",
+      "target": "models_account_describe",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "models",
+      "source_file": "models.py",
+      "source_location": "L27",
+      "target": "models_savingsaccount",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "inherits",
+      "source": "models_savingsaccount",
+      "source_file": "models.py",
+      "source_location": "L27",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "models_savingsaccount",
+      "source_file": "models.py",
+      "source_location": "L32",
+      "target": "models_savingsaccount_accrue",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "models_account_describe",
+      "source_file": "models.py",
+      "source_location": "L24",
+      "target": "models_fmt_money",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "models_savingsaccount_accrue",
+      "source_file": "models.py",
+      "source_location": "L34",
+      "target": "models_account_deposit",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "rationale_for",
+      "source": "models_rationale_1",
+      "source_file": "models.py",
+      "source_location": "L1",
+      "target": "models",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "rationale_for",
+      "source": "models_rationale_8",
+      "source_file": "models.py",
+      "source_location": "L8",
+      "target": "models_fmt_money",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "rationale_for",
+      "source": "models_rationale_13",
+      "source_file": "models.py",
+      "source_location": "L13",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "rationale_for",
+      "source": "models_rationale_28",
+      "source_file": "models.py",
+      "source_location": "L28",
+      "target": "models_savingsaccount",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L2",
+      "target": "models",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L3",
+      "target": "models",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L6",
+      "target": "service_open_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "return_type",
+      "relation": "references",
+      "source": "service_open_account",
+      "source_file": "service.py",
+      "source_location": "L6",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L12",
+      "target": "service_monthly_report",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L21",
+      "target": "service_total",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "generic_arg",
+      "relation": "references",
+      "source": "service_total",
+      "source_file": "service.py",
+      "source_location": "L21",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "service_monthly_report",
+      "source_file": "service.py",
+      "source_location": "L15",
+      "target": "service_open_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "rationale_for",
+      "source": "service_rationale_1",
+      "source_file": "service.py",
+      "source_location": "L1",
+      "target": "service",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L3",
+      "target": "models_account",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L3",
+      "target": "models_savingsaccount",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.py",
+      "source_location": "L3",
+      "target": "models_fmt_money",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "service_open_account",
+      "source_file": "service.py",
+      "source_location": "L8",
+      "target": "models_savingsaccount",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "call",
+      "relation": "calls",
+      "source": "service_total",
+      "source_file": "service.py",
+      "source_location": "L22",
+      "target": "models_fmt_money",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "relation": "uses",
+      "source": "service_open_account",
+      "source_file": "service.py",
+      "source_location": "L6",
+      "target": "models_account",
+      "weight": 0.8
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "relation": "uses",
+      "source": "service_total",
+      "source_file": "service.py",
+      "source_location": "L21",
+      "target": "models_account",
+      "weight": 0.8
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "relation": "uses",
+      "source": "service_open_account",
+      "source_file": "service.py",
+      "source_location": "L8",
+      "target": "models_savingsaccount",
+      "weight": 0.8
+    }
+  ],
+  "nodes": [
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models",
+      "label": "models.py",
+      "source_file": "models.py",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_fmt_money",
+      "label": "fmt_money()",
+      "source_file": "models.py",
+      "source_location": "L7"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_account",
+      "label": "Account",
+      "metadata": {
+        "type_path": "Account"
+      },
+      "source_file": "models.py",
+      "source_location": "L12"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_account_init",
+      "label": ".__init__()",
+      "source_file": "models.py",
+      "source_location": "L15"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_account_deposit",
+      "label": ".deposit()",
+      "source_file": "models.py",
+      "source_location": "L19"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_account_describe",
+      "label": ".describe()",
+      "source_file": "models.py",
+      "source_location": "L23"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_savingsaccount",
+      "label": "SavingsAccount",
+      "metadata": {
+        "type_path": "SavingsAccount"
+      },
+      "source_file": "models.py",
+      "source_location": "L27"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "models_savingsaccount_accrue",
+      "label": ".accrue()",
+      "source_file": "models.py",
+      "source_location": "L32"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "rationale",
+      "id": "models_rationale_1",
+      "label": "Account domain models.",
+      "source_file": "models.py",
+      "source_location": "L1"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "rationale",
+      "id": "models_rationale_8",
+      "label": "Format an amount with two decimals.",
+      "source_file": "models.py",
+      "source_location": "L8"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "rationale",
+      "id": "models_rationale_13",
+      "label": "A plain bank account.",
+      "source_file": "models.py",
+      "source_location": "L13"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "rationale",
+      "id": "models_rationale_28",
+      "label": "An account that accrues interest.",
+      "source_file": "models.py",
+      "source_location": "L28"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service",
+      "label": "service.py",
+      "source_file": "service.py",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "_py_return_type": "Account",
+      "file_type": "code",
+      "id": "service_open_account",
+      "label": "open_account()",
+      "source_file": "service.py",
+      "source_location": "L6"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_monthly_report",
+      "label": "monthly_report()",
+      "source_file": "service.py",
+      "source_location": "L12"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_total",
+      "label": "total()",
+      "source_file": "service.py",
+      "source_location": "L21"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "rationale",
+      "id": "service_rationale_1",
+      "label": "Orchestrates account operations.",
+      "source_file": "service.py",
+      "source_location": "L1"
+    }
+  ]
+}

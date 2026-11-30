@@ -1,0 +1,3 @@
+#!/bin/sh
+# map <repo> --base <ref> --head <ref> ...   (see mapper/__main__.py)
+PYTHONPATH="$(dirname "$0")${PYTHONPATH:+:$PYTHONPATH}" exec "${PYTHON:-python3}" -m mapper "$@"

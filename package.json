@@ -1,0 +1,14 @@
+{
+  "name": "associations",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "assoc": "npm run assoc -w @associations/cli --",
+    "test": "npm run test -w @associations/core && npm run test -w @associations/analyze"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

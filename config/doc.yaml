@@ -1,0 +1,20 @@
+# Budgets for `doc` (docgen/): the whole pipeline under one cap, and each model stage under its own limit.
+# A stage's limit is carved out of what is left of the cap when the stage starts, so a stage can never spend what a later stage needs only if the
+# earlier ones leave it; a null means "no limit of its own". The `map` stage keeps its own budgets (config/map.yaml) and is held to the cap as well.
+# Dollars are what the API reports per call; tokens are in + out. The correction loop's own limits are the defaults of DocFixConfig.
+
+max_cost: 10.0              # USD, all stages together
+max_tokens: null
+stages:
+  hld:
+    cost: 0.5
+  cells:
+    cost: 0.5
+  labels:
+    cost: 1.0
+  requirements:
+    cost: 3.0
+  correction:
+    cost: 3.0
+# commits listed in the PR summary of the rendered doc
+summary_commits: 20

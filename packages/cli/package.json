@@ -1,0 +1,20 @@
+{
+  "name": "@associations/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "assoc": "./src/cli.ts"
+  },
+  "scripts": {
+    "assoc": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@associations/core": "*",
+    "@associations/analyze": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.2"
+  }
+}

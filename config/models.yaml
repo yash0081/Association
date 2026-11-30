@@ -1,0 +1,32 @@
+# Model tiers for the agent harness (harness/llm.py). Vercel AI Gateway, OpenAI-compatible chat completions; model ids are the gateway's creator/model slugs.
+#
+# A tier is a name the loops use ("cheap" for survey / bulk work, "strong" for the hard calls). The model behind a tier is
+# configurable here, or per run with ASSOC_MODEL_CHEAP / ASSOC_MODEL_STRONG (environment wins over this file).
+# Escalation: a loop step that gets invalid JSON twice from a tier retries once on the tier named in `escalation`.
+#
+# Prices are per million tokens and are used when the API reports no cost for a call (the gateway's listed prices; see
+# GET https://ai-gateway.vercel.sh/v1/models). Leave them null to log such a call's cost as unknown (0): a cost cap then cannot trigger.
+
+base_url: https://ai-gateway.vercel.sh/v1
+api_key_env: AI_GATEWAY_API_KEY        # environment, or a .env file in the working directory
+timeout: 120
+http_retries: 2                       # extra tries on HTTP 408 / 429 / 5xx, with backoff
+
+tiers:
+  cheap:
+    model: deepseek/deepseek-v4.1-flash
+    max_tokens: 4096
+    cache_control: false              # deepseek caches a repeated prefix by itself
+    price_in_per_mtok: 0.30           # the gateway's listed price for this model (GET /v1/models)
+    price_out_per_mtok: 1.20
+  strong:
+    # TEMPORARY: the strong tier runs on the cheap model while the loops are being debugged (no Opus calls).
+    # To go back: model anthropic/claude-opus-5.5, cache_control true, prices 4.0 / 20.0 (or set ASSOC_MODEL_STRONG for one run).
+    model: deepseek/deepseek-v4.1-flash
+    max_tokens: 8192
+    cache_control: false
+    price_in_per_mtok: 0.30           # the gateway's listed price for this model (GET /v1/models)
+    price_out_per_mtok: 1.20
+
+escalation:
+  cheap: strong

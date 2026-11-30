@@ -1,0 +1,20 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env
+*.db
+*.db-wal
+*.db-shm
+.venv
+**/__pycache__/
+*.pyc
+
+# read-only reference clones (Graphify)
+_ref/
+
+# agent runs (llm.jsonl, notes.md)
+runs/
+
+# index output (the default --index-out directory of map / doc)
+index-out/

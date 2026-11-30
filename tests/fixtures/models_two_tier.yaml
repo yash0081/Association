@@ -1,0 +1,23 @@
+# Fixed model config for the tests (a copy of the production two-tier layout: a cheap deepseek tier, a strong anthropic tier with cache
+# breakpoints). config/models.yaml may point the strong tier elsewhere for a while; the tests do not depend on that.
+base_url: https://ai-gateway.vercel.sh/v1
+api_key_env: AI_GATEWAY_API_KEY
+timeout: 120
+http_retries: 2
+
+tiers:
+  cheap:
+    model: deepseek/deepseek-v4.1-flash
+    max_tokens: 4096
+    cache_control: false
+    price_in_per_mtok: null
+    price_out_per_mtok: null
+  strong:
+    model: anthropic/claude-opus-5.5
+    max_tokens: 8192
+    cache_control: true
+    price_in_per_mtok: null
+    price_out_per_mtok: null
+
+escalation:
+  cheap: strong

@@ -1,0 +1,416 @@
+{
+  "edges": [
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "repository",
+      "source_file": "repository.ts",
+      "source_location": "L1",
+      "target": "repository_entity",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "repository",
+      "source_file": "repository.ts",
+      "source_location": "L5",
+      "target": "repository_newid",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "repository",
+      "source_file": "repository.ts",
+      "source_location": "L9",
+      "target": "repository_repository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "repository_repository",
+      "source_file": "repository.ts",
+      "source_location": "L12",
+      "target": "repository_repository_save",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "repository_repository",
+      "source_file": "repository.ts",
+      "source_location": "L17",
+      "target": "repository_repository_find",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "repository_repository",
+      "source_file": "repository.ts",
+      "source_location": "L21",
+      "target": "repository_repository_all",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "repository",
+      "source_file": "repository.ts",
+      "source_location": "L26",
+      "target": "repository_auditedrepository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "repository_auditedrepository",
+      "source_file": "repository.ts",
+      "source_location": "L27",
+      "target": "repository_auditedrepository_save",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L1",
+      "target": "repository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L1",
+      "target": "repository_auditedrepository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L1",
+      "target": "repository_repository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L1",
+      "target": "repository_newid",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports_from",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L2",
+      "target": "repository",
+      "type_only": true,
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "import",
+      "relation": "imports",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L2",
+      "target": "repository_entity",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L4",
+      "target": "service_user",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L8",
+      "target": "service_userservice",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "service_userservice",
+      "source_file": "service.ts",
+      "source_location": "L11",
+      "target": "service_userservice_create",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "method",
+      "source": "service_userservice",
+      "source_file": "service.ts",
+      "source_location": "L16",
+      "target": "service_userservice_rename",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "service",
+      "source_file": "service.ts",
+      "source_location": "L23",
+      "target": "service_listnames",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "type",
+      "relation": "inherits",
+      "source": "repository_auditedrepository",
+      "source_file": "repository.ts",
+      "source_location": "L26",
+      "target": "repository_repository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "type",
+      "relation": "inherits",
+      "source": "service_user",
+      "source_file": "service.ts",
+      "source_location": "L4",
+      "target": "repository_entity",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "context": "field",
+      "relation": "references",
+      "source": "service_userservice",
+      "source_file": "service.ts",
+      "source_location": "L9",
+      "target": "repository_repository",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "relation": "calls",
+      "source": "service_userservice_create",
+      "source_file": "service.ts",
+      "source_location": "L12",
+      "target": "repository_newid",
+      "weight": 1.0
+    },
+    {
+      "_origin": "ast",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "context": "call",
+      "relation": "calls",
+      "source": "service_listnames",
+      "source_file": "service.ts",
+      "source_location": "L24",
+      "target": "service_userservice_rename",
+      "weight": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository",
+      "label": "repository.ts",
+      "source_file": "repository.ts",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_entity",
+      "label": "Entity",
+      "metadata": {
+        "type_path": "Entity"
+      },
+      "source_file": "repository.ts",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_newid",
+      "label": "newId()",
+      "source_file": "repository.ts",
+      "source_location": "L5"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "_ts_fields": {
+        "items": "Map"
+      },
+      "file_type": "code",
+      "id": "repository_repository",
+      "label": "Repository",
+      "metadata": {
+        "type_path": "Repository"
+      },
+      "source_file": "repository.ts",
+      "source_location": "L9"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_repository_save",
+      "label": ".save()",
+      "source_file": "repository.ts",
+      "source_location": "L12"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_repository_find",
+      "label": ".find()",
+      "source_file": "repository.ts",
+      "source_location": "L17"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_repository_all",
+      "label": ".all()",
+      "source_file": "repository.ts",
+      "source_location": "L21"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_auditedrepository",
+      "label": "AuditedRepository",
+      "metadata": {
+        "type_path": "AuditedRepository"
+      },
+      "source_file": "repository.ts",
+      "source_location": "L26"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "repository_auditedrepository_save",
+      "label": ".save()",
+      "source_file": "repository.ts",
+      "source_location": "L27"
+    },
+    {
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service",
+      "label": "service.ts",
+      "source_file": "service.ts",
+      "source_location": "L1"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_user",
+      "label": "User",
+      "metadata": {
+        "type_path": "User"
+      },
+      "source_file": "service.ts",
+      "source_location": "L4"
+    },
+    {
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_userservice",
+      "label": "UserService",
+      "metadata": {
+        "type_path": "UserService"
+      },
+      "source_file": "service.ts",
+      "source_location": "L8"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_userservice_create",
+      "label": ".create()",
+      "source_file": "service.ts",
+      "source_location": "L11"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_userservice_rename",
+      "label": ".rename()",
+      "source_file": "service.ts",
+      "source_location": "L16"
+    },
+    {
+      "_callable": true,
+      "_origin": "ast",
+      "file_type": "code",
+      "id": "service_listnames",
+      "label": "listNames()",
+      "source_file": "service.ts",
+      "source_location": "L23"
+    }
+  ]
+}

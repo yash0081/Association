@@ -1,0 +1,16 @@
+# Budgets for `map` (mapper/): the column loop and the row loop run side by side, each under its own budget, and both under one combined cap.
+#
+# The combined cap is a hard stop for both loops: as soon as what the two have spent together reaches it, each loop ends at its next step
+# (a call already in flight still finishes, so the final bill can exceed the cap by what was running at that moment). A loop's own
+# budget bounds that loop alone (including its subagents and, for the column loop, both phases); a null means "no limit of its own".
+# The loops' internal budgets (steps and tokens per phase, per subagent) are the defaults of SurveyConfig / FixConfig / RowConfig.
+# Dollars are what the API reports per call; tokens are in + out.
+
+max_cost: 4.0               # USD, both loops together
+max_tokens: null
+columns:
+  cost: 2.5
+  tokens: null
+rows:
+  cost: 2.5
+  tokens: null
