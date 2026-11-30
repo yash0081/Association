@@ -337,6 +337,13 @@ function rebuildIndexes() {
 }
 rebuildIndexes();
 
+function fmtTypes(t) {
+  if (!t) return "";
+  if (Array.isArray(t)) return t.join(", ");
+  if (typeof t === "object") return Object.entries(t).map(([k, v]) => v > 1 ? `${k}×${v}` : k).join(", ");
+  return String(t);
+}
+
 function esc(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -533,7 +540,7 @@ function renderApp() {
       <div class="extra-section">
         <h3>Open Issues (${issues.length})</h3>
         <div style="display:flex;flex-direction:column;gap:8px">
-          ${issues.map(i => `<div class="req-box" style="border-left-color:var(--warn)"><div class="req-head" style="color:var(--warn)"><strong>${esc(i.id)}</strong><span>sev ${(i.severity || 0).toFixed(1)}</span><span>${esc((i.types || []).join(", "))}</span></div><div class="req-text">${esc(i.summary)}</div></div>`).join("")}
+          ${issues.map(i => `<div class="req-box" style="border-left-color:var(--warn)"><div class="req-head" style="color:var(--warn)"><strong>${esc(i.id)}</strong><span>sev ${(i.severity || 0).toFixed(1)}</span><span>${esc(fmtTypes(i.types))}</span></div><div class="req-text">${esc(i.summary)}</div></div>`).join("")}
         </div>
       </div>`);
   }
@@ -644,7 +651,11 @@ async function pollStatus() {
       }
     }
     renderRunbar();
-  } catch (_) {}
+  } catch (err) {
+    console.error("pollStatus error:", err);
+    state.runError = "UI render error: " + String(err && err.message || err);
+    renderRunbar();
+  }
 }
 
 function bindEvents() {
