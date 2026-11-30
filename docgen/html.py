@@ -53,6 +53,28 @@ code { font-family: var(--mono); font-size: 12.5px; }
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
 }
+.runbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 18px; background: #11161e; border-bottom: 1px solid var(--border);
+}
+.runbar label { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.runbar input[type="text"] {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 9px; font-family: var(--mono); font-size: 12px;
+}
+.runbar input.repo-in { width: 290px; }
+.runbar input.ref-in { width: 105px; }
+.run-btn {
+  background: #238636; color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
+  padding: 5px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.run-btn:hover { background: #2ea043; }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.run-status { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 6px; }
+.run-log {
+  padding: 10px 18px; background: #0b0e14; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 12px; color: var(--muted); max-height: 150px; overflow-y: auto; white-space: pre-wrap;
+}
 .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta-pill { font-family: var(--mono); font-size: 11.5px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; }
@@ -222,62 +244,58 @@ table.iface th { background: var(--panel-2); color: var(--muted); font-weight: 6
   </div>
   <div class="tabs" id="tabs"></div>
 </div>
+<div id="runbar-wrap"></div>
+<div id="runlog-wrap"></div>
 <div id="app"></div>
 
 <script id="doc-data" type="application/json">__DATA__</script>
+<script id="app-cfg" type="application/json">__CFG__</script>
 <script>
-const DOC = JSON.parse(document.getElementById("doc-data").textContent);
+let DOC = JSON.parse(document.getElementById("doc-data").textContent);
+const CFG = JSON.parse(document.getElementById("app-cfg").textContent);
 
 const state = {
   tab: "decomp",
-  rowId: (DOC.rows.find(r => !r.unchanged) || DOC.rows[0] || {}).id || null,
+  rowId: null,
   selectedReq: null,
   highlightedItem: null,
   highlightedLines: null, // {anchor, start, end}
+  running: false,
+  runLog: [],
+  runError: null,
 };
 
-// Indexes for fast two-way navigation
-const rowById = Object.fromEntries(DOC.rows.map(r => [r.id, r]));
-const hldRowById = Object.fromEntries((DOC.hld.rows || []).map(r => [r.id, r]));
-const colById = Object.fromEntries((DOC.hld.columns || []).map(c => [c.id, c]));
-const anchorIndex = {}; // anchor -> {tab, rowId, cellId, kind}
+let rowById = {}, hldRowById = {}, colById = {}, anchorIndex = {}, homeAnchorByBlock = {};
 
-for (const r of DOC.rows) {
-  anchorIndex[r.anchor] = { tab: "decomp", rowId: r.id, kind: "row" };
-  for (const c of r.cells || []) {
-    anchorIndex[c.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "cell" };
-    for (const q of c.requirements || []) {
-      anchorIndex[q.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "req" };
-    }
-    for (const it of c.items || []) {
-      anchorIndex[it.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "item" };
-    }
-  }
-}
-for (const p of DOC.interfaces || []) {
-  anchorIndex[p.anchor] = { tab: "interfaces", kind: "interface" };
-}
-for (const group of ["supporting", "unplaced", "other"]) {
-  for (const it of (DOC.supporting && DOC.supporting[group]) || []) {
-    if (it.anchor) anchorIndex[it.anchor] = { tab: "supporting", kind: "item" };
-  }
-}
-for (const iss of (DOC.open_issues && DOC.open_issues.issues) || []) {
-  anchorIndex[iss.anchor] = { tab: "issues", kind: "issue" };
-}
-const homeAnchorByBlock = {};
-for (const r of DOC.rows) {
-  for (const c of r.cells || []) {
-    for (const it of c.items || []) {
-      if (it.block && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+function rebuildIndexes() {
+  rowById = {}; hldRowById = {}; colById = {}; anchorIndex = {}; homeAnchorByBlock = {};
+  if (!DOC) return;
+  rowById = Object.fromEntries((DOC.rows || []).map(r => [r.id, r]));
+  hldRowById = Object.fromEntries(((DOC.hld && DOC.hld.rows) || []).map(r => [r.id, r]));
+  colById = Object.fromEntries(((DOC.hld && DOC.hld.columns) || []).map(c => [c.id, c]));
+  for (const r of DOC.rows || []) {
+    anchorIndex[r.anchor] = { tab: "decomp", rowId: r.id, kind: "row" };
+    for (const c of r.cells || []) {
+      anchorIndex[c.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "cell" };
+      for (const q of c.requirements || []) anchorIndex[q.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "req" };
+      for (const it of c.items || []) {
+        anchorIndex[it.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "item" };
+        if (it.block && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+      }
     }
   }
-}
-for (const group of ["supporting", "unplaced"]) {
-  for (const it of (DOC.supporting && DOC.supporting[group]) || []) {
-    if (it.block && it.anchor && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+  for (const p of DOC.interfaces || []) anchorIndex[p.anchor] = { tab: "interfaces", kind: "interface" };
+  for (const group of ["supporting", "unplaced", "other"]) {
+    for (const it of (DOC.supporting && DOC.supporting[group]) || []) {
+      if (it.anchor) anchorIndex[it.anchor] = { tab: "supporting", kind: "item" };
+      if (it.block && it.anchor && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+    }
   }
+  for (const iss of (DOC.open_issues && DOC.open_issues.issues) || []) anchorIndex[iss.anchor] = { tab: "issues", kind: "issue" };
+  const firstActive = (DOC.rows || []).find(r => !r.unchanged) || (DOC.rows || [])[0];
+  state.rowId = firstActive ? firstActive.id : null;
 }
+rebuildIndexes();
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -317,12 +335,15 @@ function jumpTo(anchor, opts = {}) {
 }
 
 function renderTopbar() {
-  document.getElementById("doc-title").textContent = (DOC.meta && DOC.meta.title) || "Design doc";
-  const ref = DOC.meta && (DOC.meta.base || DOC.meta.head) ? `${DOC.meta.base || "?"}..${DOC.meta.head || "?"}` : "";
+  document.getElementById("doc-title").textContent = (DOC && DOC.meta && DOC.meta.title) || "Associations Design Doc";
+  const ref = DOC && DOC.meta && (DOC.meta.base || DOC.meta.head) ? `${DOC.meta.base || "?"}..${DOC.meta.head || "?"}` : "";
   const refEl = document.getElementById("doc-ref");
   refEl.textContent = ref;
   refEl.style.display = ref ? "" : "none";
-
+  if (!DOC) {
+    document.getElementById("tabs").innerHTML = "";
+    return;
+  }
   const nIssues = ((DOC.open_issues && DOC.open_issues.issues) || []).length;
   const nSup = ["supporting", "unplaced", "other"].reduce((a, k) => a + (((DOC.supporting && DOC.supporting[k]) || []).length), 0);
   const tabs = [
@@ -335,6 +356,90 @@ function renderTopbar() {
     `<button class="tab ${state.tab === id ? "active" : ""}" data-tab="${id}">${label}<span class="badge ${id === "issues" && count > 0 ? "warn" : ""}">${count}</span></button>`
   ).join("");
   document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => { state.tab = btn.dataset.tab; render(); });
+}
+
+let pollTimer = null;
+
+function renderRunbar() {
+  const wrap = document.getElementById("runbar-wrap");
+  const logWrap = document.getElementById("runlog-wrap");
+  if (!CFG.live) { wrap.innerHTML = ""; logWrap.innerHTML = ""; return; }
+  const repoVal = (document.getElementById("in-repo") || {}).value ?? (CFG.repo || "");
+  const baseVal = (document.getElementById("in-base") || {}).value ?? (CFG.base || "HEAD~1");
+  const headVal = (document.getElementById("in-head") || {}).value ?? (CFG.head || "HEAD");
+  const cacheEl = document.getElementById("in-cache");
+  const cacheVal = cacheEl ? cacheEl.checked : true;
+  wrap.innerHTML = `
+    <div class="runbar">
+      <label>Repo <input id="in-repo" class="repo-in" type="text" value="${esc(repoVal)}" placeholder="/path/to/git/repo"></label>
+      <label>Base <input id="in-base" class="ref-in" type="text" value="${esc(baseVal)}"></label>
+      <label>Head <input id="in-head" class="ref-in" type="text" value="${esc(headVal)}"></label>
+      <label><input id="in-cache" type="checkbox" ${cacheVal ? "checked" : ""}> Use cache</label>
+      <button id="btn-run" class="run-btn" ${state.running ? "disabled" : ""}>${state.running ? "Running..." : "Run Pipeline"}</button>
+      <span class="run-status" id="run-status">${state.running ? "Running stages..." : (state.runError ? "Error: " + esc(state.runError) : (state.runSummary || ""))}</span>
+    </div>`;
+  document.getElementById("btn-run").onclick = startRun;
+  logWrap.innerHTML = state.runLog.length ? `<div class="run-log" id="run-log-box">${esc(state.runLog.join("\n"))}</div>` : "";
+  const box = document.getElementById("run-log-box");
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+async function startRun() {
+  const repo = document.getElementById("in-repo").value.trim();
+  const base = document.getElementById("in-base").value.trim() || "HEAD~1";
+  const head = document.getElementById("in-head").value.trim() || "HEAD";
+  const use_cache = document.getElementById("in-cache").checked;
+  if (!repo) { state.runError = "Enter a repo path"; renderRunbar(); return; }
+  state.running = true;
+  state.runError = null;
+  state.runSummary = "";
+  state.runLog = [`starting pipeline for ${repo} (${base}..${head})...`];
+  renderRunbar();
+  try {
+    const res = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo, base, head, use_cache }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (!pollTimer) pollTimer = setInterval(pollStatus, 1000);
+  } catch (e) {
+    state.running = false;
+    state.runError = String(e.message || e);
+    renderRunbar();
+  }
+}
+
+let lastDocVersion = 0;
+
+async function pollStatus() {
+  try {
+    const res = await fetch("/api/status");
+    const st = await res.json();
+    state.running = !!st.running;
+    state.runLog = st.log || [];
+    state.runError = st.error || null;
+    state.runSummary = st.summary || "";
+    if (st.running && !pollTimer) {
+      pollTimer = setInterval(pollStatus, 1000);
+    }
+    if (!st.running && pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (st.doc_ready && (st.doc_version || 0) > lastDocVersion) {
+      lastDocVersion = st.doc_version || 1;
+      const dr = await fetch("/doc.json");
+      if (dr.ok) {
+        DOC = await dr.json();
+        rebuildIndexes();
+        render();
+        return;
+      }
+    }
+    renderRunbar();
+  } catch (_) {}
 }
 
 function renderCodeCard(it) {
@@ -590,7 +695,12 @@ function bindEvents() {
 
 function render() {
   renderTopbar();
+  renderRunbar();
   const app = document.getElementById("app");
+  if (!DOC) {
+    app.innerHTML = '<div class="plain-view"><h2>No design doc loaded yet</h2><p class="empty">Enter a git repository path and base/head refs above, then click <strong>Run Pipeline</strong> to generate and explore its functional decompositions.</p></div>';
+    return;
+  }
   if (state.tab === "decomp") app.innerHTML = renderDecomp();
   else if (state.tab === "interfaces") app.innerHTML = renderInterfaces();
   else if (state.tab === "supporting") app.innerHTML = renderSupporting();
@@ -599,16 +709,18 @@ function render() {
 }
 
 render();
+if (CFG.live) pollStatus();
 </script>
 </body>
 </html>
 """
 
 
-def render_html(sidecar: dict) -> str:
-    """Render a ``doc.json`` sidecar dict into a self-contained HTML page."""
-    title = (sidecar.get("meta") or {}).get("title") or "Design doc"
+def render_html(sidecar: dict | None, *, live: bool = False, defaults: dict | None = None) -> str:
+    """Render a ``doc.json`` sidecar dict (or ``None`` in live mode before a run) into a self-contained HTML page."""
+    title = ((sidecar or {}).get("meta") or {}).get("title") or "Associations Design Doc"
     safe_title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     # Escape </ so embedded JSON can never close the <script> tag
     data = json.dumps(sidecar, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.replace("__TITLE__", safe_title).replace("__DATA__", data)
+    cfg = json.dumps({"live": live, **(defaults or {})}, ensure_ascii=False).replace("</", "<\\/")
+    return _TEMPLATE.replace("__TITLE__", safe_title).replace("__DATA__", data).replace("__CFG__", cfg)

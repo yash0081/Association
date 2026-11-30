@@ -785,6 +785,82 @@ class HtmlAndServe(unittest.TestCase):
                 srv.server_close()
                 t.join(timeout=2)
 
+    def test_live_empty_and_post_api_run(self):
+        import threading
+        import time
+        import urllib.error
+        import urllib.request
+        from docgen import render_html
+        from docgen.serve import make_server
+
+        html = render_html(None, live=True, defaults={"repo": "/tmp/foo", "base": "HEAD~1", "head": "HEAD"})
+        self.assertIn('"live": true', html)
+        self.assertIn('"/tmp/foo"', html)
+
+        ri, _, _ = world()
+        side = render(ri).sidecar
+        with tempfile.TemporaryDirectory() as d:
+            out_json = Path(d) / "doc.json"
+
+            def fake_runner(repo, base, head, use_cache, runs_dir, index_out, log):
+                log(f"[mock] {repo} {base}..{head} cache={use_cache}")
+                out_json.write_text(json.dumps(side), encoding="utf8")
+                return out_json, "done in 0.1s · $0.0000"
+
+            srv, initial = make_server(None, "127.0.0.1", 0, defaults={"repo": d}, runner=fake_runner)
+            self.assertIsNone(initial)
+            host, port = srv.server_address
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                # Before any run: / works, /api/status shows not ready, /doc.json is 404
+                with urllib.request.urlopen(f"http://{host}:{port}/") as r:
+                    self.assertEqual(r.status, 200)
+                with urllib.request.urlopen(f"http://{host}:{port}/api/status") as r:
+                    st = json.loads(r.read())
+                    self.assertFalse(st["running"])
+                    self.assertFalse(st["doc_ready"])
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(f"http://{host}:{port}/doc.json")
+                self.assertEqual(ctx.exception.code, 404)
+
+                # Invalid repo -> 400
+                bad_req = urllib.request.Request(
+                    f"http://{host}:{port}/api/run",
+                    data=json.dumps({"repo": "/no/such/path/xyz"}).encode("utf8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(bad_req)
+                self.assertEqual(ctx.exception.code, 400)
+
+                # Valid run -> 202, polls to doc_ready, /doc.json serves sidecar
+                req = urllib.request.Request(
+                    f"http://{host}:{port}/api/run",
+                    data=json.dumps({"repo": d, "base": "HEAD~1", "head": "HEAD", "use_cache": True}).encode("utf8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req) as r:
+                    self.assertEqual(r.status, 202)
+                for _ in range(50):
+                    with urllib.request.urlopen(f"http://{host}:{port}/api/status") as r:
+                        st = json.loads(r.read())
+                    if not st["running"] and st["doc_ready"]:
+                        break
+                    time.sleep(0.05)
+                self.assertTrue(st["doc_ready"])
+                self.assertEqual(st["doc_version"], 1)
+                self.assertIn("done in 0.1s", st["summary"])
+                self.assertTrue(any("[mock]" in line for line in st["log"]))
+                with urllib.request.urlopen(f"http://{host}:{port}/doc.json") as r:
+                    self.assertEqual(json.loads(r.read())["summary"], side["summary"])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                t.join(timeout=2)
+
 
 if __name__ == "__main__":
     unittest.main()
