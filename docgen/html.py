@@ -1,13 +1,11 @@
-"""Self-contained HTML viewer for ``doc.json`` (no external assets, no build step).
+"""Self-contained HTML viewer for a rendered design doc (``doc.json`` sidecar).
 
-    html = render_html(sidecar)
-
-Layout:
-  - Left rail: ordered functional decompositions (rows) as stack cards, with their column steps.
-  - Main workspace: clicking a row shows its subfunctional decompositions (ordered columns) stacked vertically,
-    each split into design writing / EARS requirements on the left and linked code blocks / slices on the right.
-  - Clicking a requirement highlights the cited code block(s) and exact line ranges; clicking a code block or
-    any cross-reference (uses, interfaces, collapsed reveals, nested blocks, open issues) jumps directly to it.
+Simple, direct layout:
+  - Top bar + live Run Pipeline bar (when served via ``./doc-serve``).
+  - Left rail: ordered functional decompositions (rows) and their ordered steps (columns).
+  - Main flow: for the selected row, ordered columns top-to-bottom; within each column,
+    ordered code blocks/slices on the left paired directly beside their explanations
+    (EARS requirements), inline supporting blocks, and called interfaces on the right.
 """
 from __future__ import annotations
 
@@ -17,232 +15,256 @@ _TEMPLATE = r"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <style>
-:root {
-  --bg: #0e1116;
-  --panel: #151a22;
-  --panel-2: #1b222d;
-  --border: #273142;
-  --border-hi: #4b7bec;
-  --text: #e6edf3;
-  --muted: #8b949e;
-  --accent: #58a6ff;
-  --accent-soft: rgba(88, 166, 255, 0.14);
-  --green: #3fb950;
-  --green-bg: rgba(63, 185, 80, 0.14);
-  --amber: #d29922;
-  --amber-bg: rgba(210, 153, 34, 0.16);
-  --red: #f85149;
-  --red-bg: rgba(248, 81, 73, 0.15);
-  --purple: #bc8cff;
-  --purple-bg: rgba(188, 140, 255, 0.14);
-  --cite-bg: rgba(88, 166, 255, 0.22);
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; height: 100%; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-code { font-family: var(--mono); font-size: 12.5px; }
+  :root {
+    --bg: #0f1117;
+    --panel: #161922;
+    --panel-2: #1c202c;
+    --border: #282e3f;
+    --text: #e6e9f2;
+    --muted: #939bb0;
+    --accent: #6ea8fe;
+    --accent-bg: rgba(110, 168, 254, 0.13);
+    --add-bg: rgba(46, 160, 67, 0.14);
+    --add-bar: #3fb950;
+    --warn: #d29922;
+    --warn-bg: rgba(210, 153, 34, 0.14);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
 
-.topbar {
-  position: sticky; top: 0; z-index: 30;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
-}
-.runbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 8px 18px; background: #11161e; border-bottom: 1px solid var(--border);
-}
-.runbar label { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
-.runbar input[type="text"] {
-  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
-  padding: 5px 9px; font-family: var(--mono); font-size: 12px;
-}
-.runbar input.repo-in { width: 290px; }
-.runbar input.ref-in { width: 105px; }
-.run-btn {
-  background: #238636; color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
-  padding: 5px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-}
-.run-btn:hover { background: #2ea043; }
-.run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.run-status { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 6px; }
-.run-log {
-  padding: 10px 18px; background: #0b0e14; border-bottom: 1px solid var(--border);
-  font-family: var(--mono); font-size: 12px; color: var(--muted); max-height: 150px; overflow-y: auto; white-space: pre-wrap;
-}
-.title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta-pill { font-family: var(--mono); font-size: 11.5px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; }
-.tabs { display: flex; gap: 6px; flex-shrink: 0; }
-.tab {
-  background: transparent; color: var(--muted); border: 1px solid transparent;
-  padding: 5px 11px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;
-}
-.tab:hover { color: var(--text); background: var(--panel-2); }
-.tab.active { color: var(--text); background: var(--accent-soft); border-color: var(--border-hi); }
-.badge {
-  display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 999px;
-  background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); margin-left: 4px;
-}
-.badge.changed { color: var(--green); background: var(--green-bg); border-color: rgba(63,185,80,0.35); }
-.badge.slice { color: var(--purple); background: var(--purple-bg); border-color: rgba(188,140,255,0.35); }
-.badge.warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(210,153,34,0.35); }
-.badge.err { color: var(--red); background: var(--red-bg); border-color: rgba(248,81,73,0.35); }
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .topbar h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .pill.accent { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 
-.layout { display: grid; grid-template-columns: 290px 1fr; height: calc(100vh - 49px); }
-.sidebar {
-  border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 14px 12px;
-}
-.sidebar h3 {
-  margin: 4px 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
-}
-.row-card {
-  display: block; width: 100%; text-align: left; cursor: pointer;
-  background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
-  padding: 10px 11px; margin-bottom: 8px; color: var(--text); transition: border-color 0.12s, background 0.12s;
-}
-.row-card:hover { border-color: #3d4f6a; }
-.row-card.active { border-color: var(--border-hi); background: rgba(88, 166, 255, 0.1); box-shadow: inset 3px 0 0 var(--accent); }
-.row-card.unchanged { opacity: 0.65; padding: 7px 10px; }
-.row-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
-.row-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); }
-.row-name { font-weight: 600; font-size: 13.5px; margin-bottom: 5px; }
-.col-chain { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.col-chip {
-  font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border-radius: 4px;
-  background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-}
-.arrow { color: var(--muted); font-size: 10px; }
+  .runbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 18px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .runbar label { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+  .runbar input[type="text"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 12px;
+  }
+  .runbar input.repo-in { width: 260px; max-width: 100%; }
+  .runbar input.ref-in { width: 92px; }
+  .run-btn {
+    background: var(--accent); color: #0b1020; font-weight: 600; border: 0;
+    border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 12px;
+  }
+  .run-btn:disabled { opacity: 0.5; cursor: wait; }
+  .run-status { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-left: 4px; }
+  .run-log {
+    max-height: 130px; overflow-y: auto; background: #0a0c12; border-bottom: 1px solid var(--border);
+    padding: 8px 18px; font-family: var(--mono); font-size: 11px; color: #b7c0d4; white-space: pre-wrap;
+  }
 
-.main { overflow-y: auto; padding: 20px 24px 64px; }
-.summary-bar {
-  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;
-  padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
-}
-.stat { padding-right: 14px; border-right: 1px solid var(--border); }
-.stat:last-child { border-right: none; }
-.stat-v { font-weight: 700; font-size: 15px; font-family: var(--mono); }
-.stat-k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  /* Main 2-column shell: slim left nav rail + full-width reading workspace */
+  .shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: calc(100vh - 90px);
+  }
+  .rail {
+    border-right: 1px solid var(--border);
+    background: var(--panel);
+    padding: 12px;
+    position: sticky; top: 44px;
+    height: calc(100vh - 44px);
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .rail-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin: 4px 4px 10px;
+  }
+  .row-nav {
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px; background: var(--panel-2);
+    cursor: pointer;
+  }
+  .row-nav.active { border-color: var(--accent); background: var(--accent-bg); }
+  .row-nav-head { display: flex; align-items: baseline; gap: 6px; font-weight: 600; font-size: 13px; }
+  .row-nav-id { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .col-links { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .col-link {
+    display: flex; justify-content: space-between; gap: 6px;
+    font-size: 12px; color: var(--muted); padding: 3px 6px; border-radius: 5px;
+  }
+  .col-link:hover { background: rgba(255,255,255,0.05); color: var(--text); text-decoration: none; }
+  .col-link-id { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-right: 4px; }
 
-.row-header {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-  padding: 16px 18px; margin-bottom: 18px;
-}
-.row-header h1 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
-.row-overview { color: var(--muted); margin: 0 0 10px; }
-.row-req {
-  background: var(--panel-2); border-left: 3px solid var(--accent); padding: 9px 12px; border-radius: 0 6px 6px 0;
-  margin: 8px 0 12px; font-size: 13.5px;
-}
-.step-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-.step-btn {
-  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-  background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-  padding: 4px 10px; border-radius: 6px; font-size: 12.5px;
-}
-.step-btn:hover { border-color: var(--accent); }
-.step-num { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; }
+  .workspace {
+    min-width: 0;
+    padding: 20px 24px 60px;
+    max-width: 1500px;
+  }
+  .row-banner {
+    margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .row-banner h2 { margin: 0 0 6px; font-size: 20px; }
+  .row-banner p { margin: 0; color: var(--muted); font-size: 13px; max-width: 90ch; }
 
-.cell-section {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-  margin-bottom: 18px; overflow: hidden;
-}
-.cell-head {
-  padding: 12px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-}
-.cell-title { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-.cell-resp { width: 100%; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.uses-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: rgba(21,26,34,0.6); font-size: 12px; }
-.use-pill {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
-  background: var(--panel-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 12px;
-}
-.use-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .col-section {
+    margin-bottom: 32px;
+    scroll-margin-top: 70px;
+  }
+  .col-header {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+  }
+  .col-header h3 { margin: 0; font-size: 15px; }
+  .col-header .col-id { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+  .col-header .col-meta { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); }
 
-.cell-split { display: grid; grid-template-columns: minmax(320px, 42%) 1fr; min-height: 120px; }
-@media (max-width: 1100px) { .cell-split { grid-template-columns: 1fr; } }
-.pane-left { padding: 14px 16px; border-right: 1px solid var(--border); }
-.pane-right { padding: 14px 16px; min-width: 0; }
-.pane-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+  /* Each ordered code block paired directly beside its explanation + supporting/called blocks */
+  .block-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    border: 1px solid var(--border);
+    border-top: 0;
+    background: var(--bg);
+    scroll-margin-top: 70px;
+  }
+  .block-pair:last-child { border-radius: 0 0 8px 8px; }
+  .block-pair.pulse { animation: pulse 1.1s ease-out; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-.req-card {
-  background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
-  padding: 10px 12px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.12s, background 0.12s;
-}
-.req-card:hover { border-color: #3d4f6a; }
-.req-card.selected { border-color: var(--accent); background: var(--accent-soft); }
-.req-head { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
-.req-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); }
-.req-text { font-size: 13px; margin: 0 0 8px; }
-.cite-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.cite-chip {
-  font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 4px;
-  background: var(--bg); border: 1px solid var(--border); color: var(--accent); cursor: pointer;
-}
-.cite-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
-.test-chip {
-  font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 4px;
-  background: var(--bg); border: 1px solid var(--border); color: var(--green); cursor: pointer;
-}
+  .block-code-col {
+    min-width: 0;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .block-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 7px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px;
+  }
+  .block-name { font-weight: 600; color: var(--text); word-break: break-word; }
+  .block-loc { color: var(--muted); font-size: 11px; margin-left: auto; }
+  .code-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    background: #0b0d13;
+    flex: 1;
+  }
+  .code-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono); font-size: 12px; line-height: 1.45;
+  }
+  .code-table td { padding: 0 6px; vertical-align: top; }
+  .code-table td.ln {
+    width: 1%; white-space: nowrap; text-align: right;
+    color: #5a6378; user-select: none; padding-left: 10px;
+  }
+  .code-table td.mk {
+    width: 1%; white-space: nowrap; user-select: none; color: #5a6378;
+  }
+  .code-table td.tx {
+    white-space: pre-wrap; word-break: break-word; color: #dbe2f0;
+  }
+  .code-table tr.is-add td { background: var(--add-bg); }
+  .code-table tr.is-add td.mk { color: var(--add-bar); font-weight: 700; }
+  .code-table tr.is-ctx td.tx { color: #7e879c; }
+  .code-table tr.is-fold td { color: var(--muted); font-style: italic; background: rgba(255,255,255,0.02); }
 
-.code-card {
-  background: #0b0e14; border: 1px solid var(--border); border-radius: 8px;
-  margin-bottom: 12px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.code-card.highlighted { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(88,166,255,0.28); }
-.code-head {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border);
-}
-.code-name { font-family: var(--mono); font-weight: 600; font-size: 13px; }
-.code-loc { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
-.req-backlinks { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: rgba(27,34,45,0.45); font-size: 11.5px; color: var(--muted); align-items: center; }
-.code-body { overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5; padding: 6px 0; }
-.cl { display: grid; grid-template-columns: 18px 46px 1fr; padding: 0 10px; white-space: pre; }
-.cl.chg { background: var(--green-bg); }
-.cl.cited { background: var(--cite-bg); }
-.cl.chg.cited { background: rgba(88, 166, 255, 0.30); }
-.cl.ctx { color: var(--muted); opacity: 0.75; }
-.cl-m { color: var(--green); font-weight: 700; user-select: none; }
-.cl.ctx .cl-m { color: var(--muted); }
-.cl-n { color: var(--muted); text-align: right; padding-right: 10px; user-select: none; }
-.cl-nested {
-  padding: 2px 12px 2px 66px; color: var(--muted); font-style: italic; background: rgba(255,255,255,0.02);
-  border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border);
-}
-.ctx-block { border-top: 1px solid var(--border); padding: 6px 0; background: rgba(255,255,255,0.015); }
-.ctx-title { padding: 0 12px 4px; font-size: 11px; color: var(--muted); font-family: var(--sans); }
-.note-box { padding: 7px 12px; border-top: 1px solid var(--border); background: var(--amber-bg); color: var(--text); font-size: 12.5px; }
-.hist-box { padding: 6px 12px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
-.ref-card, .link-card {
-  padding: 8px 12px; margin-bottom: 8px; border-radius: 6px;
-  background: var(--panel-2); border: 1px dashed var(--border); font-size: 12.5px;
-}
-.link-card { border-color: rgba(188,140,255,0.45); background: var(--purple-bg); }
+  .block-side-col {
+    min-width: 0;
+    padding: 12px 14px;
+    background: var(--panel);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .side-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  .req-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .req-head {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 4px; font-family: var(--mono); font-size: 11px; color: var(--accent);
+  }
+  .req-lines { color: var(--muted); }
+  .req-text { color: var(--text); }
 
-.plain-view { max-width: 1180px; margin: 0 auto; padding: 20px 24px 64px; }
-table.iface { width: 100%; border-collapse: collapse; margin: 10px 0 22px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-table.iface th, table.iface td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-table.iface th { background: var(--panel-2); color: var(--muted); font-weight: 600; }
-.issue-row { padding: 10px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
-.pulse { animation: pulse 1.2s ease-out; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
-.empty { color: var(--muted); font-style: italic; font-size: 13px; }
+  .side-details {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+  .side-details summary {
+    cursor: pointer; padding: 6px 10px;
+    font-size: 12px; font-family: var(--mono); color: var(--text);
+    list-style: none; display: flex; align-items: center; gap: 6px;
+  }
+  .side-details summary::-webkit-details-marker { display: none; }
+  .side-details summary::before { content: "▸"; color: var(--muted); font-size: 10px; }
+  .side-details[open] summary::before { content: "▾"; }
+  .side-details-body { border-top: 1px solid var(--border); }
+
+  .edge-list { display: flex; flex-direction: column; gap: 4px; }
+  .edge-item {
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    font-size: 12px; padding: 4px 8px; border-radius: 5px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .edge-item code { font-family: var(--mono); font-size: 11px; }
+
+  .empty { color: var(--muted); font-size: 13px; }
+  .extra-section {
+    margin-top: 28px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); padding: 14px 16px;
+  }
+  .extra-section h3 { margin: 0 0 10px; font-size: 14px; }
+
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .block-pair { grid-template-columns: 1fr; }
+    .block-code-col { border-right: 0; border-bottom: 1px solid var(--border); }
+  }
 </style>
 </head>
 <body>
 <div class="topbar">
-  <div class="title-wrap">
-    <span class="title" id="doc-title"></span>
-    <span class="meta-pill" id="doc-ref"></span>
-  </div>
-  <div class="tabs" id="tabs"></div>
+  <h1 id="doc-title">Associations Design Doc</h1>
+  <span class="pill" id="doc-ref" style="display:none"></span>
+  <span class="pill" id="doc-stats" style="display:none"></span>
 </div>
 <div id="runbar-wrap"></div>
 <div id="runlog-wrap"></div>
@@ -255,83 +277,279 @@ let DOC = JSON.parse(document.getElementById("doc-data").textContent);
 const CFG = JSON.parse(document.getElementById("app-cfg").textContent);
 
 const state = {
-  tab: "decomp",
   rowId: null,
-  selectedReq: null,
-  highlightedItem: null,
-  highlightedLines: null, // {anchor, start, end}
   running: false,
   runLog: [],
   runError: null,
+  runSummary: "",
 };
 
-let rowById = {}, hldRowById = {}, colById = {}, anchorIndex = {}, homeAnchorByBlock = {};
-
+let IDX = {};
 function rebuildIndexes() {
-  rowById = {}; hldRowById = {}; colById = {}; anchorIndex = {}; homeAnchorByBlock = {};
+  IDX = {
+    rowByAnchor: new Map(),
+    itemByAnchor: new Map(),
+    reqById: new Map(),
+    supportingByParent: new Map(),
+    attachedSupporting: new Set(),
+    interfacesByCaller: new Map(),
+  };
   if (!DOC) return;
-  rowById = Object.fromEntries((DOC.rows || []).map(r => [r.id, r]));
-  hldRowById = Object.fromEntries(((DOC.hld && DOC.hld.rows) || []).map(r => [r.id, r]));
-  colById = Object.fromEntries(((DOC.hld && DOC.hld.columns) || []).map(c => [c.id, c]));
-  for (const r of DOC.rows || []) {
-    anchorIndex[r.anchor] = { tab: "decomp", rowId: r.id, kind: "row" };
-    for (const c of r.cells || []) {
-      anchorIndex[c.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "cell" };
-      for (const q of c.requirements || []) anchorIndex[q.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "req" };
-      for (const it of c.items || []) {
-        anchorIndex[it.anchor] = { tab: "decomp", rowId: r.id, cellId: c.anchor, kind: "item" };
-        if (it.block && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+  const rows = DOC.rows || [];
+  if (!state.rowId || !rows.some(r => r.id === state.rowId)) {
+    state.rowId = rows.length ? rows[0].id : null;
+  }
+  for (const r of rows) {
+    for (const c of (r.cells || [])) {
+      IDX.rowByAnchor.set(c.anchor, r.id);
+      for (const rq of (c.requirements || [])) {
+        IDX.reqById.set(rq.id, rq);
+      }
+      for (const it of (c.items || [])) {
+        IDX.rowByAnchor.set(it.anchor, r.id);
+        IDX.itemByAnchor.set(it.anchor, it);
       }
     }
   }
-  for (const p of DOC.interfaces || []) anchorIndex[p.anchor] = { tab: "interfaces", kind: "interface" };
-  for (const group of ["supporting", "unplaced", "other"]) {
-    for (const it of (DOC.supporting && DOC.supporting[group]) || []) {
-      if (it.anchor) anchorIndex[it.anchor] = { tab: "supporting", kind: "item" };
-      if (it.block && it.anchor && !homeAnchorByBlock[it.block]) homeAnchorByBlock[it.block] = it.anchor;
+  // Index supporting blocks by their parent prefix (e.g. "reach/bfs.py::BlockReach.min_distance" -> "reach/bfs.py::BlockReach")
+  for (const s of ((DOC.supporting && DOC.supporting.supporting) || [])) {
+    IDX.itemByAnchor.set(s.anchor, s);
+    const id = s.block || s.id || "";
+    const parts = id.split("::");
+    if (parts.length === 2 && parts[1].includes(".")) {
+      const parent = parts[0] + "::" + parts[1].split(".").slice(0, -1).join(".");
+      if (!IDX.supportingByParent.has(parent)) IDX.supportingByParent.set(parent, []);
+      IDX.supportingByParent.get(parent).push(s);
+    } else if (parts.length >= 1) {
+      const modParent = parts[0] + "::";
+      if (!IDX.supportingByParent.has(modParent)) IDX.supportingByParent.set(modParent, []);
+      IDX.supportingByParent.get(modParent).push(s);
     }
   }
-  for (const iss of (DOC.open_issues && DOC.open_issues.issues) || []) anchorIndex[iss.anchor] = { tab: "issues", kind: "issue" };
-  const firstActive = (DOC.rows || []).find(r => !r.unchanged) || (DOC.rows || [])[0];
-  state.rowId = firstActive ? firstActive.id : null;
+  // Index cross-column interface calls by caller_anchor
+  for (const grp of (DOC.interfaces || [])) {
+    for (const e of (grp.interfaces || [])) {
+      if (!e.caller_anchor) continue;
+      if (!IDX.interfacesByCaller.has(e.caller_anchor)) IDX.interfacesByCaller.set(e.caller_anchor, []);
+      IDX.interfacesByCaller.get(e.caller_anchor).push({ ...e, from_column: grp.from_column, to_column: grp.to_column });
+    }
+  }
 }
 rebuildIndexes();
 
 function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-function shortBlock(b) {
-  if (!b) return "";
-  const i = b.indexOf("::");
-  if (i < 0) return b;
-  const tail = b.slice(i + 2);
-  return tail || b.slice(0, i).split("/").pop();
-}
-function parseRange(str) {
-  const m = String(str || "").match(/(\d+)(?:\s*-\s*(\d+))?/);
-  if (!m) return null;
-  const a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
-  return [a, b];
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function jumpTo(anchor, opts = {}) {
-  const loc = anchorIndex[anchor];
-  if (!loc) return;
-  state.tab = loc.tab;
-  if (loc.rowId) state.rowId = loc.rowId;
-  if (opts.reqId !== undefined) state.selectedReq = opts.reqId;
-  if (opts.itemAnchor !== undefined) state.highlightedItem = opts.itemAnchor;
-  state.highlightedLines = opts.lines ? { anchor: opts.itemAnchor || anchor, start: opts.lines[0], end: opts.lines[1] } : null;
-  render();
+function shortName(id) {
+  if (!id) return "";
+  const [f, sym] = String(id).split("::");
+  return sym ? `${f} :: ${sym}` : `${f} (module)`;
+}
+
+function jumpTo(anchor) {
+  const targetRow = IDX.rowByAnchor.get(anchor);
+  if (targetRow && targetRow !== state.rowId) {
+    state.rowId = targetRow;
+    render();
+  }
   requestAnimationFrame(() => {
     const el = document.getElementById(anchor);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.remove("pulse");
-      void el.offsetWidth;
-      el.classList.add("pulse");
-    }
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("pulse");
+    void el.offsetWidth;
+    el.classList.add("pulse");
   });
+}
+
+function renderCodeLines(lines) {
+  if (!lines || !lines.length) return '<div style="padding:8px 12px;color:var(--muted);font-size:12px">(no lines)</div>';
+  const rows = lines.map(ln => {
+    if (ln.kind === "fold") {
+      const target = ln.anchor ? `<a href="#${esc(ln.anchor)}" data-jump="${esc(ln.anchor)}">${esc(ln.label || ln.block || "nested block")}</a>` : esc(ln.label || "...");
+      return `<tr class="is-fold"><td class="ln"></td><td class="mk">…</td><td class="tx">${target}</td></tr>`;
+    }
+    const cls = ln.changed ? "is-add" : (ln.context ? "is-ctx" : "");
+    const mk = ln.changed ? "+" : (ln.context ? "~" : " ");
+    return `<tr class="${cls}"><td class="ln">${ln.n ?? ""}</td><td class="mk">${mk}</td><td class="tx">${esc(ln.text)}</td></tr>`;
+  }).join("");
+  return `<div class="code-scroll"><table class="code-table">${rows}</table></div>`;
+}
+
+function renderMiniCodeCard(item, badgeText) {
+  return `
+    <details class="side-details" id="${esc(item.anchor || "")}">
+      <summary>
+        <span class="pill">${esc(badgeText)}</span>
+        <span>${esc(item.name || shortName(item.id))}</span>
+        <span style="margin-left:auto;color:var(--muted);font-size:11px">${esc(item.file || "")}:${item.start ?? ""}-${item.end ?? ""}</span>
+      </summary>
+      <div class="side-details-body">${renderCodeLines(item.lines)}</div>
+    </details>`;
+}
+
+function renderBlockPair(it, cell) {
+  const isSlice = it.kind === "slice" || (it.id && it.id.includes("#"));
+  const badge = isSlice ? `<span class="pill accent">slice</span>` : "";
+
+  // 1. Requirements directly explaining THIS block
+  const reqIds = Array.isArray(it.required_by) ? it.required_by : [];
+  const reqHtml = reqIds.map(rid => {
+    const rq = IDX.reqById.get(rid);
+    if (!rq) return "";
+    const cite = (rq.cites || []).find(c => c.anchor === it.anchor || c.item === it.id);
+    const lineNote = cite && cite.lines ? `L${cite.lines}` : "";
+    return `
+      <div class="req-box">
+        <div class="req-head">
+          <strong>${esc(rq.id)}</strong>
+          ${lineNote ? `<span class="req-lines">(${esc(lineNote)})</span>` : ""}
+        </div>
+        <div class="req-text">${esc(rq.text)}</div>
+      </div>`;
+  }).filter(Boolean).join("");
+
+  // 2. Supporting blocks belonging to this block (e.g. helper methods on this class)
+  const supList = IDX.supportingByParent.get(it.block || it.id) || [];
+  supList.forEach(s => IDX.attachedSupporting.add(s.anchor));
+  const supHtml = supList.length ? `
+    <div>
+      <div class="side-label">Supporting (${supList.length})</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${supList.map(s => renderMiniCodeCard(s, "supporting")).join("")}
+      </div>
+    </div>` : "";
+
+  // 3. Cross-column interfaces & uses called by this block
+  const ifaces = IDX.interfacesByCaller.get(it.anchor) || [];
+  const uses = Array.isArray(it.uses) ? it.uses : [];
+  const edgesHtml = (ifaces.length || uses.length) ? `
+    <div>
+      <div class="side-label">Calls / Uses (${ifaces.length + uses.length})</div>
+      <div class="edge-list">
+        ${ifaces.map(e => {
+          const target = e.callee_anchor ? `<a href="#${esc(e.callee_anchor)}" data-jump="${esc(e.callee_anchor)}"><code>${esc(shortName(e.callee))}</code></a>` : `<code>${esc(shortName(e.callee))}</code>`;
+          return `<div class="edge-item"><span class="pill">${esc((e.kinds || []).join(",") || "call")}</span>${target}${e.lines && e.lines.length ? `<span style="color:var(--muted);font-size:11px">L${esc(e.lines.join(","))}</span>` : ""}</div>`;
+        }).join("")}
+        ${uses.map(u => {
+          const target = u.anchor ? `<a href="#${esc(u.anchor)}" data-jump="${esc(u.anchor)}"><code>${esc(shortName(u.block || u.id))}</code></a>` : `<code>${esc(shortName(u.block || u.id))}</code>`;
+          return `<div class="edge-item"><span class="pill">uses</span>${target}</div>`;
+        }).join("")}
+      </div>
+    </div>` : "";
+
+  return `
+    <div class="block-pair" id="${esc(it.anchor)}">
+      <div class="block-code-col">
+        <div class="block-bar">
+          ${badge}
+          <span class="block-name">${esc(shortName(it.id))}</span>
+          <span class="block-loc">${esc(it.file)}:${it.start}-${it.end}</span>
+        </div>
+        ${renderCodeLines(it.lines)}
+      </div>
+      <div class="block-side-col">
+        <div>
+          <div class="side-label">Explanation</div>
+          ${reqHtml || '<div class="empty">No requirement directly attached to this block.</div>'}
+        </div>
+        ${supHtml}
+        ${edgesHtml}
+      </div>
+    </div>`;
+}
+
+function renderCell(cell) {
+  const items = cell.items || [];
+  const refs = cell.references || [];
+  // Any requirements in this cell that weren't attached to any item
+  const attachedReqs = new Set();
+  for (const it of items) (it.required_by || []).forEach(r => attachedReqs.add(r));
+  const unattachedReqs = (cell.requirements || []).filter(rq => !attachedReqs.has(rq.id));
+
+  return `
+    <section class="col-section" id="${esc(cell.anchor)}">
+      <div class="col-header">
+        <span class="col-id">${esc(cell.id)}</span>
+        <h3>${esc(cell.name)}</h3>
+        <span class="col-meta">${items.length} block${items.length === 1 ? "" : "s"} · ${(cell.requirements || []).length} reqs</span>
+      </div>
+      ${unattachedReqs.length ? `<div style="padding:10px 14px;border:1px solid var(--border);border-top:0;background:var(--panel);display:flex;flex-direction:column;gap:8px">${unattachedReqs.map(rq => `<div class="req-box"><div class="req-head"><strong>${esc(rq.id)}</strong></div><div class="req-text">${esc(rq.text)}</div></div>`).join("")}</div>` : ""}
+      ${items.map(it => renderBlockPair(it, cell)).join("")}
+      ${refs.length ? `<div style="padding:10px 14px;border:1px solid var(--border);border-top:0;background:var(--panel)"><div class="side-label">Referenced from earlier steps (${refs.length})</div><div class="edge-list">${refs.map(rf => `<div class="edge-item"><a href="#${esc(rf.target_anchor || "")}" data-jump="${esc(rf.target_anchor || "")}"><code>${esc(shortName(rf.block || rf.id))}</code></a>${rf.note ? `<span style="color:var(--muted)">${esc(rf.note)}</span>` : ""}</div>`).join("")}</div></div>` : ""}
+    </section>`;
+}
+
+function renderApp() {
+  IDX.attachedSupporting = new Set();
+  const rows = DOC.rows || [];
+  const active = rows.find(r => r.id === state.rowId) || rows[0];
+
+  const rail = `
+    <aside class="rail">
+      <div class="rail-title">Functional Decompositions (${rows.length})</div>
+      ${rows.map(r => `
+        <div class="row-nav ${active && r.id === active.id ? "active" : ""}" data-row="${esc(r.id)}">
+          <div class="row-nav-head">
+            <span class="row-nav-id">${esc(r.id)}</span>
+            <span>${esc(r.name)}</span>
+          </div>
+          <div class="col-links">
+            ${(r.cells || []).map(c => `
+              <a class="col-link" href="#${esc(c.anchor)}" data-jump="${esc(c.anchor)}">
+                <span><span class="col-link-id">${esc(c.id.split(".")[1] || c.id)}</span>${esc(c.name)}</span>
+                <span>${(c.items || []).length}</span>
+              </a>`).join("")}
+          </div>
+        </div>`).join("")}
+    </aside>`;
+
+  if (!active) {
+    return `<div class="shell">${rail}<main class="workspace"><p class="empty">No functional rows in this document.</p></main></div>`;
+  }
+
+  const cellsHtml = (active.cells || []).map(renderCell).join("");
+
+  // Any supporting/unplaced blocks not already attached next to a block
+  const leftoverSup = ((DOC.supporting && DOC.supporting.supporting) || []).filter(s => !IDX.attachedSupporting.has(s.anchor));
+  const unplaced = (DOC.supporting && DOC.supporting.unplaced) || [];
+  const issues = (DOC.open_issues && DOC.open_issues.issues) || [];
+
+  const extras = [];
+  if (leftoverSup.length || unplaced.length) {
+    extras.push(`
+      <div class="extra-section">
+        <h3>Other Supporting / Unplaced Blocks (${leftoverSup.length + unplaced.length})</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${leftoverSup.map(s => renderMiniCodeCard(s, "supporting")).join("")}
+          ${unplaced.map(u => renderMiniCodeCard(u, "unplaced")).join("")}
+        </div>
+      </div>`);
+  }
+  if (issues.length) {
+    extras.push(`
+      <div class="extra-section">
+        <h3>Open Issues (${issues.length})</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${issues.map(i => `<div class="req-box" style="border-left-color:var(--warn)"><div class="req-head" style="color:var(--warn)"><strong>${esc(i.id)}</strong><span>sev ${(i.severity || 0).toFixed(1)}</span><span>${esc((i.types || []).join(", "))}</span></div><div class="req-text">${esc(i.summary)}</div></div>`).join("")}
+        </div>
+      </div>`);
+  }
+
+  return `
+    <div class="shell">
+      ${rail}
+      <main class="workspace">
+        <div class="row-banner">
+          <h2><span style="color:var(--accent);font-family:var(--mono);margin-right:8px">${esc(active.id)}</span>${esc(active.name)}</h2>
+          ${active.overview ? `<p>${esc(active.overview)}</p>` : ""}
+        </div>
+        ${cellsHtml}
+        ${extras.join("")}
+      </main>
+    </div>`;
 }
 
 function renderTopbar() {
@@ -340,25 +558,19 @@ function renderTopbar() {
   const refEl = document.getElementById("doc-ref");
   refEl.textContent = ref;
   refEl.style.display = ref ? "" : "none";
-  if (!DOC) {
-    document.getElementById("tabs").innerHTML = "";
-    return;
+
+  const stEl = document.getElementById("doc-stats");
+  if (DOC && DOC.summary) {
+    const s = DOC.summary;
+    stEl.textContent = `${s.rows} row${s.rows === 1 ? "" : "s"} · ${s.columns} steps · ${s.changed_blocks} blocks · ${s.requirements} reqs`;
+    stEl.style.display = "";
+  } else {
+    stEl.style.display = "none";
   }
-  const nIssues = ((DOC.open_issues && DOC.open_issues.issues) || []).length;
-  const nSup = ["supporting", "unplaced", "other"].reduce((a, k) => a + (((DOC.supporting && DOC.supporting[k]) || []).length), 0);
-  const tabs = [
-    ["decomp", `Decompositions`, DOC.summary.rows],
-    ["interfaces", `Interfaces`, (DOC.interfaces || []).length],
-    ["supporting", `Supporting`, nSup],
-    ["issues", `Open Issues`, nIssues],
-  ];
-  document.getElementById("tabs").innerHTML = tabs.map(([id, label, count]) =>
-    `<button class="tab ${state.tab === id ? "active" : ""}" data-tab="${id}">${label}<span class="badge ${id === "issues" && count > 0 ? "warn" : ""}">${count}</span></button>`
-  ).join("");
-  document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => { state.tab = btn.dataset.tab; render(); });
 }
 
 let pollTimer = null;
+let lastDocVersion = 0;
 
 function renderRunbar() {
   const wrap = document.getElementById("runbar-wrap");
@@ -376,7 +588,7 @@ function renderRunbar() {
       <label>Head <input id="in-head" class="ref-in" type="text" value="${esc(headVal)}"></label>
       <label><input id="in-cache" type="checkbox" ${cacheVal ? "checked" : ""}> Use cache</label>
       <button id="btn-run" class="run-btn" ${state.running ? "disabled" : ""}>${state.running ? "Running..." : "Run Pipeline"}</button>
-      <span class="run-status" id="run-status">${state.running ? "Running stages..." : (state.runError ? "Error: " + esc(state.runError) : (state.runSummary || ""))}</span>
+      <span class="run-status">${state.running ? "Running stages..." : (state.runError ? "Error: " + esc(state.runError) : esc(state.runSummary || ""))}</span>
     </div>`;
   document.getElementById("btn-run").onclick = startRun;
   logWrap.innerHTML = state.runLog.length ? `<div class="run-log" id="run-log-box">${esc(state.runLog.join("\n"))}</div>` : "";
@@ -411,8 +623,6 @@ async function startRun() {
   }
 }
 
-let lastDocVersion = 0;
-
 async function pollStatus() {
   try {
     const res = await fetch("/api/status");
@@ -421,13 +631,8 @@ async function pollStatus() {
     state.runLog = st.log || [];
     state.runError = st.error || null;
     state.runSummary = st.summary || "";
-    if (st.running && !pollTimer) {
-      pollTimer = setInterval(pollStatus, 1000);
-    }
-    if (!st.running && pollTimer) {
-      clearInterval(pollTimer);
-      pollTimer = null;
-    }
+    if (st.running && !pollTimer) pollTimer = setInterval(pollStatus, 1000);
+    if (!st.running && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     if (st.doc_ready && (st.doc_version || 0) > lastDocVersion) {
       lastDocVersion = st.doc_version || 1;
       const dr = await fetch("/doc.json");
@@ -442,254 +647,15 @@ async function pollStatus() {
   } catch (_) {}
 }
 
-function renderCodeCard(it) {
-  const isHi = state.highlightedItem === it.anchor;
-  const hl = state.highlightedLines && state.highlightedLines.anchor === it.anchor ? state.highlightedLines : null;
-  const rows = [];
-  for (const r of it.lines || []) rows.push(["l", r[0], r]);
-  for (const n of it.nested || []) rows.push(["n", n[0], n]);
-  rows.sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
-
-  const body = rows.map(([kind, _, r]) => {
-    if (kind === "l") {
-      const chg = r[2] ? "chg" : "";
-      const cited = hl && r[0] >= hl.start && r[0] <= hl.end ? "cited" : "";
-      return `<div class="cl ${chg} ${cited}"><span class="cl-m">${r[2] ? "+" : " "}</span><span class="cl-n">${r[0]}</span><span>${esc(r[1])}</span></div>`;
-    }
-    const tgt = homeAnchorByBlock[r[2]];
-    const link = tgt ? ` <a href="#${esc(tgt)}" data-jump="${esc(tgt)}">→ view</a>` : "";
-    return `<div class="cl-nested">… ${esc(shortBlock(r[2]))} (lines ${r[0]}-${r[1]})${link}</div>`;
-  }).join("");
-
-  const ctxHtml = (it.context || []).map(x => `
-    <div class="ctx-block">
-      <div class="ctx-title">Context (not owned): ${esc((x.names || []).join(", "))} (lines ${x.start}-${x.end})</div>
-      <div class="code-body">${(x.lines || []).map(r => `<div class="cl ctx"><span class="cl-m">~</span><span class="cl-n">${r[0]}</span><span>${esc(r[1])}</span></div>`).join("")}</div>
-    </div>`).join("");
-
-  const notesHtml = (it.notes || []).map(n => `<div class="note-box">${esc(n)}</div>`).join("");
-  const reqsHtml = (it.required_by || []).length ? `<div class="req-backlinks">Required by: ${it.required_by.map(rid => `<a href="#${esc(rid)}" class="cite-chip" data-jump-req="${esc(rid)}">${esc(rid)}</a>`).join("")}</div>` : "";
-  const histHtml = (it.history || []).length && it.status === "changed" ? `<div class="hist-box">History: ${it.history.slice(0, 3).map(h => `<code>${esc(h.sha.slice(0, 7))}</code> ${esc(h.subject)}`).join(" · ")}</div>` : "";
-
-  return `
-    <div class="code-card ${isHi ? "highlighted" : ""}" id="${esc(it.anchor)}">
-      <div class="code-head">
-        <div>
-          <span class="code-name">${esc(it.name || shortBlock(it.block) || it.file)}</span>
-          ${it.kind === "slice" ? '<span class="badge slice">slice</span>' : ""}
-          <span class="badge ${it.status === "changed" ? "changed" : ""}">${esc(it.status || "changed")}</span>
-        </div>
-        <span class="code-loc">${esc(it.file)}:${it.start}-${it.end}</span>
-      </div>
-      ${reqsHtml}
-      <div class="code-body">${body || '<div class="cl-nested">(all lines owned by nested blocks)</div>'}</div>
-      ${ctxHtml}
-      ${notesHtml}
-      ${histHtml}
-    </div>`;
-}
-
-function renderCell(cell, idx) {
-  const col = colById[cell.column] || {};
-  const usesHtml = [
-    ...(cell.uses || []).map(u => `<button class="use-pill" data-jump="${esc(u.cell)}">uses §${esc(u.cell)} (${u.calls.length})</button>`),
-    ...(cell.used_by || []).map(u => `<button class="use-pill" data-jump="${esc(u.cell)}">used by §${esc(u.cell)} (${u.calls.length})</button>`),
-    ...(cell.issues || []).map(iid => `<button class="use-pill" data-jump="issue-${esc(iid)}"><span class="badge warn">issue ${esc(iid)}</span></button>`),
-  ].join("");
-
-  const reqsHtml = (cell.requirements || []).map(q => {
-    const sel = state.selectedReq === q.id ? "selected" : "";
-    const cites = (q.cites || []).map(c =>
-      `<button class="cite-chip" data-cite-req="${esc(q.id)}" data-cite-anchor="${esc(c.anchor || "")}" data-cite-lines="${esc(c.lines || "")}">${esc(shortBlock(c.block))} L${esc(c.lines)}</button>`
-    ).join("");
-    const tests = (q.tests || []).map(t => {
-      const a = homeAnchorByBlock[t];
-      return a ? `<button class="test-chip" data-jump="${esc(a)}">test: ${esc(shortBlock(t))}</button>` : `<span class="test-chip">test: ${esc(shortBlock(t))}</span>`;
-    }).join("");
-    return `
-      <div class="req-card ${sel}" id="${esc(q.anchor)}" data-req-card="${esc(q.id)}" data-first-anchor="${esc((q.cites[0] && q.cites[0].anchor) || "")}" data-first-lines="${esc((q.cites[0] && q.cites[0].lines) || "")}">
-        <div class="req-head">
-          <span class="req-id">${esc(q.id)}</span>
-          ${q.template ? `<span class="badge">${esc(q.template)}</span>` : ""}
-          ${q.status === "stub" ? '<span class="badge warn">stub</span>' : ""}
-        </div>
-        <p class="req-text">${esc(q.text)}</p>
-        ${cites ? `<div class="cite-row">${cites}</div>` : ""}
-        ${tests ? `<div class="cite-row">${tests}</div>` : ""}
-      </div>`;
-  }).join("") || '<div class="empty">No requirements in this step.</div>';
-
-  const linksHtml = (cell.links || []).map(l =>
-    `<div class="link-card">${l.anchor ? `<a href="#${esc(l.anchor)}" data-jump="${esc(l.anchor)}">${esc(l.text)}</a>` : esc(l.text)}</div>`
-  ).join("");
-  const refsHtml = (cell.references || []).map(r => `
-    <div class="ref-card">
-      <strong>see <code>${esc(r.name)}</code></strong> (<code>${esc(r.file)}:${r.start}-${r.end}</code>)
-      ${r.shown_in ? ` · <a href="#${esc(r.shown_in)}" data-jump="${esc(r.shown_in)}">jump to code →</a>` : ""}
-      ${r.signature ? `<div><code>${esc(r.signature)}</code></div>` : ""}
-      ${(r.notes || []).map(n => `<div>${esc(n)}</div>`).join("")}
-    </div>`).join("");
-  const itemsHtml = (cell.items || []).map(renderCodeCard).join("");
-
-  return `
-    <section class="cell-section" id="${esc(cell.anchor)}">
-      <div class="cell-head">
-        <div class="cell-title">
-          <span class="step-num">Step ${idx + 1}</span>
-          <span class="row-id">${esc(cell.id)}</span>
-          <span>${esc(cell.name)}</span>
-          <span class="badge">${esc(cell.column)}</span>
-        </div>
-        <div style="font-size:12px;color:var(--muted)">${(cell.requirements || []).length} reqs · ${(cell.items || []).length} blocks</div>
-        ${col.responsibility ? `<div class="cell-resp">${esc(col.responsibility)}</div>` : ""}
-      </div>
-      ${usesHtml ? `<div class="uses-bar">${usesHtml}</div>` : ""}
-      <div class="cell-split">
-        <div class="pane-left">
-          <div class="pane-label">Design writing / requirements</div>
-          ${reqsHtml}
-        </div>
-        <div class="pane-right">
-          <div class="pane-label">Code blocks &amp; slices</div>
-          ${linksHtml}${itemsHtml}${refsHtml || (!itemsHtml && !linksHtml ? '<div class="empty">No code blocks in this step.</div>' : "")}
-        </div>
-      </div>
-    </section>`;
-}
-
-function renderDecomp() {
-  const activeRows = DOC.rows.filter(r => !r.unchanged);
-  const unchangedRows = DOC.rows.filter(r => r.unchanged);
-  const sel = rowById[state.rowId] || activeRows[0] || DOC.rows[0];
-
-  const rowCard = (r) => {
-    const h = hldRowById[r.id] || {};
-    const cols = h.columns || (r.cells || []).map(c => c.column);
-    const nReqs = (r.cells || []).reduce((a, c) => a + (c.requirements || []).length, 0);
-    const nIss = (r.cells || []).reduce((a, c) => a + (c.issues || []).length, 0);
-    return `
-      <button class="row-card ${sel && sel.id === r.id ? "active" : ""} ${r.unchanged ? "unchanged" : ""}" data-row="${esc(r.id)}">
-        <div class="row-card-head">
-          <span class="row-id">${esc(r.id)}</span>
-          <span>
-            ${nReqs ? `<span class="badge">${nReqs} reqs</span>` : ""}
-            ${nIss ? `<span class="badge warn">${nIss} issues</span>` : ""}
-          </span>
-        </div>
-        <div class="row-name">${esc(r.name)}</div>
-        ${cols.length ? `<div class="col-chain">${cols.map(c => `<span class="col-chip">${esc(c)}</span>`).join('<span class="arrow">→</span>')}</div>` : ""}
-      </button>`;
-  };
-
-  const sidebar = `
-    <aside class="sidebar">
-      <h3>Functional Decompositions (${activeRows.length})</h3>
-      ${activeRows.map(rowCard).join("")}
-      ${unchangedRows.length ? `<h3>Unchanged Flows (${unchangedRows.length})</h3>${unchangedRows.map(rowCard).join("")}` : ""}
-    </aside>`;
-
-  const summary = `
-    <div class="summary-bar">
-      <div class="stat"><div class="stat-v">${DOC.summary.rows}</div><div class="stat-k">Flows</div></div>
-      <div class="stat"><div class="stat-v">${DOC.summary.columns}</div><div class="stat-k">Components</div></div>
-      <div class="stat"><div class="stat-v">${DOC.summary.cells}</div><div class="stat-k">Cells</div></div>
-      <div class="stat"><div class="stat-v">${DOC.summary.requirements}</div><div class="stat-k">Requirements</div></div>
-      <div class="stat"><div class="stat-v">${DOC.summary.changed_blocks}</div><div class="stat-k">Changed blocks</div></div>
-    </div>`;
-
-  let workspace = '<div class="empty">No rows in this doc.</div>';
-  if (sel) {
-    const steps = (sel.cells || []).map((c, i) =>
-      `<button class="step-btn" data-jump="${esc(c.anchor)}"><span class="step-num">${i + 1}.</span>${esc(c.column)} ${esc(c.name)}</button>`
-    ).join('<span class="arrow">→</span>');
-    workspace = `
-      <div class="row-header" id="${esc(sel.anchor)}">
-        <h1><span class="row-id">${esc(sel.id)}</span> ${esc(sel.name)}</h1>
-        ${sel.overview ? `<p class="row-overview">${esc(sel.overview)}</p>` : ""}
-        ${sel.requirement && sel.requirement.text ? `<div class="row-req"><strong>${esc(sel.id)}</strong> ${esc(sel.requirement.text)}</div>` : ""}
-        ${steps ? `<div class="step-strip">${steps}</div>` : '<div class="empty">No changed or context code in this flow.</div>'}
-      </div>
-      ${(sel.cells || []).map((c, i) => renderCell(c, i)).join("")}`;
-  }
-
-  return `<div class="layout">${sidebar}<main class="main">${summary}${workspace}</main></div>`;
-}
-
-function renderInterfaces() {
-  const pairs = DOC.interfaces || [];
-  if (!pairs.length) return '<div class="plain-view"><p class="empty">No cross-column interfaces.</p></div>';
-  return `<div class="plain-view"><h2>Cross-Column Interfaces (${pairs.length} pairs)</h2>` + pairs.map(p => `
-    <h3 id="${esc(p.anchor)}">${esc(p.from_column)} → ${esc(p.to_column)} (${p.count})</h3>
-    <table class="iface">
-      <thead><tr><th>Caller</th><th>Callee</th><th>Signature</th><th>Kind</th><th>Lines</th></tr></thead>
-      <tbody>${p.interfaces.map(x => `
-        <tr>
-          <td>${x.caller_anchor ? `<a href="#${esc(x.caller_anchor)}" data-jump="${esc(x.caller_anchor)}"><code>${esc(shortBlock(x.caller))}</code></a>` : `<code>${esc(shortBlock(x.caller))}</code>`}</td>
-          <td>${x.callee_anchor ? `<a href="#${esc(x.callee_anchor)}" data-jump="${esc(x.callee_anchor)}"><code>${esc(shortBlock(x.callee))}</code></a>` : `<code>${esc(shortBlock(x.callee))}</code>`}</td>
-          <td><code>${esc(x.callee_signature || "")}</code></td>
-          <td>${esc((x.kinds || []).join(", "))}</td>
-          <td>${esc((x.lines || []).join(", "))}</td>
-        </tr>`).join("")}
-      </tbody>
-    </table>`).join("") + `</div>`;
-}
-
-function renderSupporting() {
-  const s = DOC.supporting || {};
-  const parts = [];
-  for (const [k, title] of [["supporting", "Supporting blocks"], ["unplaced", "Changed blocks not placed in any cell"], ["other", "Changed lines in no block"]]) {
-    const arr = s[k] || [];
-    if (!arr.length) continue;
-    parts.push(`<h3>${title} (${arr.length})</h3>`);
-    parts.push(arr.map(it => it.lines ? renderCodeCard(it) : `<div class="ref-card"><code>${esc(it.file)}</code>: ${it.lines || 0} changed lines (unrenderable)</div>`).join(""));
-  }
-  return `<div class="plain-view"><h2>Supporting code</h2>${parts.join("") || '<p class="empty">None.</p>'}</div>`;
-}
-
-function renderIssues() {
-  const oi = DOC.open_issues || {};
-  const list = (oi.issues || []).map(i => `
-    <div class="issue-row" id="${esc(i.anchor)}">
-      <strong>${esc(i.id)}</strong> <span class="badge warn">sev ${(i.severity || 0).toFixed(1)}</span>
-      <span class="badge">${esc((i.types || []).join(", "))}</span>
-      <div style="margin:6px 0">${esc(i.summary)}</div>
-      <div class="cite-row">
-        ${(i.cells || []).map(c => `<button class="cite-chip" data-jump="${esc(c)}">${esc(c)}</button>`).join("")}
-      </div>
-    </div>`).join("") || '<p class="empty">No open issues.</p>';
-  return `<div class="plain-view"><h2>Open issues</h2><p style="color:var(--muted)">${esc(oi.status || "")}</p>${list}</div>`;
-}
-
 function bindEvents() {
   document.querySelectorAll("[data-row]").forEach(el => el.onclick = () => {
     state.rowId = el.dataset.row;
-    state.selectedReq = null;
-    state.highlightedItem = null;
-    state.highlightedLines = null;
     render();
   });
   document.querySelectorAll("[data-jump]").forEach(el => el.onclick = (e) => {
     e.preventDefault();
-    jumpTo(el.dataset.jump, { itemAnchor: el.dataset.jump });
-  });
-  document.querySelectorAll("[data-jump-req]").forEach(el => el.onclick = (e) => {
-    e.preventDefault();
-    jumpTo(el.dataset.jumpReq, { reqId: el.dataset.jumpReq });
-  });
-  document.querySelectorAll("[data-cite-anchor]").forEach(el => el.onclick = (e) => {
     e.stopPropagation();
-    const a = el.dataset.citeAnchor;
-    if (!a) return;
-    jumpTo(a, { reqId: el.dataset.citeReq, itemAnchor: a, lines: parseRange(el.dataset.citeLines) });
-  });
-  document.querySelectorAll("[data-req-card]").forEach(el => el.onclick = () => {
-    const a = el.dataset.firstAnchor;
-    state.selectedReq = el.dataset.reqCard;
-    if (a) {
-      jumpTo(a, { reqId: el.dataset.reqCard, itemAnchor: a, lines: parseRange(el.dataset.firstLines) });
-    } else {
-      render();
-    }
+    jumpTo(el.dataset.jump);
   });
 }
 
@@ -698,13 +664,10 @@ function render() {
   renderRunbar();
   const app = document.getElementById("app");
   if (!DOC) {
-    app.innerHTML = '<div class="plain-view"><h2>No design doc loaded yet</h2><p class="empty">Enter a git repository path and base/head refs above, then click <strong>Run Pipeline</strong> to generate and explore its functional decompositions.</p></div>';
+    app.innerHTML = '<div style="padding:36px 24px;max-width:720px"><h2 style="margin:0 0 8px">No design doc loaded yet</h2><p class="empty">Enter a git repo path and base/head refs above, then click <strong>Run Pipeline</strong> to generate and explore its ordered rows, code blocks, and side-by-side explanations.</p></div>';
     return;
   }
-  if (state.tab === "decomp") app.innerHTML = renderDecomp();
-  else if (state.tab === "interfaces") app.innerHTML = renderInterfaces();
-  else if (state.tab === "supporting") app.innerHTML = renderSupporting();
-  else app.innerHTML = renderIssues();
+  app.innerHTML = renderApp();
   bindEvents();
 }
 
@@ -720,7 +683,6 @@ def render_html(sidecar: dict | None, *, live: bool = False, defaults: dict | No
     """Render a ``doc.json`` sidecar dict (or ``None`` in live mode before a run) into a self-contained HTML page."""
     title = ((sidecar or {}).get("meta") or {}).get("title") or "Associations Design Doc"
     safe_title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    # Escape </ so embedded JSON can never close the <script> tag
     data = json.dumps(sidecar, ensure_ascii=False).replace("</", "<\\/")
     cfg = json.dumps({"live": live, **(defaults or {})}, ensure_ascii=False).replace("</", "<\\/")
     return _TEMPLATE.replace("__TITLE__", safe_title).replace("__DATA__", data).replace("__CFG__", cfg)
