@@ -289,6 +289,7 @@ function rebuildIndexes() {
   IDX = {
     rowByAnchor: new Map(),
     itemByAnchor: new Map(),
+    anchorByBlock: new Map(),
     reqById: new Map(),
     supportingByParent: new Map(),
     attachedSupporting: new Set(),
@@ -308,6 +309,7 @@ function rebuildIndexes() {
       for (const it of (c.items || [])) {
         IDX.rowByAnchor.set(it.anchor, r.id);
         IDX.itemByAnchor.set(it.anchor, it);
+        if (it.block && !IDX.anchorByBlock.has(it.block)) IDX.anchorByBlock.set(it.block, it.anchor);
       }
     }
   }
@@ -371,12 +373,23 @@ function jumpTo(anchor) {
   });
 }
 
-function renderCodeLines(lines) {
-  if (!lines || !lines.length) return '<div style="padding:8px 12px;color:var(--muted);font-size:12px">(no lines)</div>';
-  const rows = lines.map(ln => {
+function renderCodeLines(lines, nested) {
+  const entries = [];
+  for (const r of (lines || [])) {
+    if (Array.isArray(r)) entries.push({ kind: "line", n: r[0], text: r[1] ?? "", changed: !!r[2] });
+    else if (r && typeof r === "object") entries.push({ kind: r.kind || "line", n: r.n, text: r.text ?? "", changed: !!r.changed, context: !!r.context, label: r.label, anchor: r.anchor });
+  }
+  for (const n of (nested || [])) {
+    if (Array.isArray(n)) entries.push({ kind: "fold", n: n[0], end: n[1], block: n[2] });
+  }
+  entries.sort((a, b) => (a.n || 0) - (b.n || 0) || (a.kind === "line" ? -1 : 1));
+  if (!entries.length) return '<div style="padding:8px 12px;color:var(--muted);font-size:12px">(no lines)</div>';
+  const rows = entries.map(ln => {
     if (ln.kind === "fold") {
-      const target = ln.anchor ? `<a href="#${esc(ln.anchor)}" data-jump="${esc(ln.anchor)}">${esc(ln.label || ln.block || "nested block")}</a>` : esc(ln.label || "...");
-      return `<tr class="is-fold"><td class="ln"></td><td class="mk">…</td><td class="tx">${target}</td></tr>`;
+      const label = ln.label || `${shortName(ln.block)} (L${ln.n}-${ln.end})`;
+      const targetAnchor = ln.anchor || (ln.block && IDX.anchorByBlock.get(ln.block));
+      const target = targetAnchor ? `<a href="#${esc(targetAnchor)}" data-jump="${esc(targetAnchor)}">${esc(label)}</a>` : esc(label);
+      return `<tr class="is-fold"><td class="ln">${ln.n ?? ""}</td><td class="mk">…</td><td class="tx">${target}</td></tr>`;
     }
     const cls = ln.changed ? "is-add" : (ln.context ? "is-ctx" : "");
     const mk = ln.changed ? "+" : (ln.context ? "~" : " ");
@@ -393,7 +406,7 @@ function renderMiniCodeCard(item, badgeText) {
         <span>${esc(item.name || shortName(item.id))}</span>
         <span style="margin-left:auto;color:var(--muted);font-size:11px">${esc(item.file || "")}:${item.start ?? ""}-${item.end ?? ""}</span>
       </summary>
-      <div class="side-details-body">${renderCodeLines(item.lines)}</div>
+      <div class="side-details-body">${renderCodeLines(item.lines, item.nested)}</div>
     </details>`;
 }
 
@@ -455,7 +468,7 @@ function renderBlockPair(it, cell) {
           <span class="block-name">${esc(shortName(it.id))}</span>
           <span class="block-loc">${esc(it.file)}:${it.start}-${it.end}</span>
         </div>
-        ${renderCodeLines(it.lines)}
+        ${renderCodeLines(it.lines, it.nested)}
       </div>
       <div class="block-side-col">
         <div>
@@ -470,22 +483,23 @@ function renderBlockPair(it, cell) {
 
 function renderCell(cell) {
   const items = cell.items || [];
-  const refs = cell.references || [];
+  const reqs = cell.requirements || [];
+  // Skip empty columns (no blocks and no requirements)
+  if (!items.length && !reqs.length) return "";
   // Any requirements in this cell that weren't attached to any item
   const attachedReqs = new Set();
   for (const it of items) (it.required_by || []).forEach(r => attachedReqs.add(r));
-  const unattachedReqs = (cell.requirements || []).filter(rq => !attachedReqs.has(rq.id));
+  const unattachedReqs = reqs.filter(rq => !attachedReqs.has(rq.id));
 
   return `
     <section class="col-section" id="${esc(cell.anchor)}">
       <div class="col-header">
         <span class="col-id">${esc(cell.id)}</span>
         <h3>${esc(cell.name)}</h3>
-        <span class="col-meta">${items.length} block${items.length === 1 ? "" : "s"} · ${(cell.requirements || []).length} reqs</span>
+        <span class="col-meta">${items.length} block${items.length === 1 ? "" : "s"}</span>
       </div>
       ${unattachedReqs.length ? `<div style="padding:10px 14px;border:1px solid var(--border);border-top:0;background:var(--panel);display:flex;flex-direction:column;gap:8px">${unattachedReqs.map(rq => `<div class="req-box"><div class="req-head"><strong>${esc(rq.id)}</strong></div><div class="req-text">${esc(rq.text)}</div></div>`).join("")}</div>` : ""}
       ${items.map(it => renderBlockPair(it, cell)).join("")}
-      ${refs.length ? `<div style="padding:10px 14px;border:1px solid var(--border);border-top:0;background:var(--panel)"><div class="side-label">Referenced from earlier steps (${refs.length})</div><div class="edge-list">${refs.map(rf => `<div class="edge-item"><a href="#${esc(rf.target_anchor || "")}" data-jump="${esc(rf.target_anchor || "")}"><code>${esc(shortName(rf.block || rf.id))}</code></a>${rf.note ? `<span style="color:var(--muted)">${esc(rf.note)}</span>` : ""}</div>`).join("")}</div></div>` : ""}
     </section>`;
 }
 
@@ -496,21 +510,18 @@ function renderApp() {
 
   const rail = `
     <aside class="rail">
-      <div class="rail-title">Functional Decompositions (${rows.length})</div>
-      ${rows.map(r => `
+      <div class="rail-title">Flows (${rows.length})</div>
+      ${rows.map(r => {
+        const nBlocks = (r.cells || []).reduce((a, c) => a + (c.items || []).length, 0);
+        return `
         <div class="row-nav ${active && r.id === active.id ? "active" : ""}" data-row="${esc(r.id)}">
           <div class="row-nav-head">
             <span class="row-nav-id">${esc(r.id)}</span>
             <span>${esc(r.name)}</span>
           </div>
-          <div class="col-links">
-            ${(r.cells || []).map(c => `
-              <a class="col-link" href="#${esc(c.anchor)}" data-jump="${esc(c.anchor)}">
-                <span><span class="col-link-id">${esc(c.id.split(".")[1] || c.id)}</span>${esc(c.name)}</span>
-                <span>${(c.items || []).length}</span>
-              </a>`).join("")}
-          </div>
-        </div>`).join("")}
+          <div style="margin-top:4px;font-size:11px;color:var(--muted);font-family:var(--mono)">${nBlocks} block${nBlocks === 1 ? "" : "s"}</div>
+        </div>`;
+      }).join("")}
     </aside>`;
 
   if (!active) {

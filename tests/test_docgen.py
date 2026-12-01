@@ -754,7 +754,7 @@ class HtmlAndServe(unittest.TestCase):
         self.assertIn("<!doctype html>", html)
         self.assertIn("Demo &lt;/script&gt; &amp; Co", html)
         self.assertNotIn("Demo </script>", html)
-        self.assertIn("Functional Decompositions", html)
+        self.assertIn("Flows (", html)
 
     def test_serve_serves_html_and_json_from_dir_or_file(self):
         import threading

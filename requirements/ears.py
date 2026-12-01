@@ -101,8 +101,32 @@ def parse_lines(spec: str) -> tuple[int, int] | None:
     return (a, b) if a <= b else None
 
 
+_TEMPLATE_ALIASES = {
+    "when": "event", "event-driven": "event", "event_driven": "event",
+    "while": "state", "state-driven": "state", "state_driven": "state",
+    "if": "unwanted", "unwanted behavior": "unwanted", "unwanted_behavior": "unwanted",
+    "where": "optional", "optional feature": "optional", "optional_feature": "optional",
+    "the": "ubiquitous", "shall": "ubiquitous",
+}
+
+
 def parse_answer(text: str | None) -> tuple[list[dict] | None, str | None]:
-    return parse_reply(text, STATEMENT_SCHEMA)
+    data, err = parse_reply(text, STATEMENT_SCHEMA)
+    if err and text:
+        raw, rerr = parse_reply(text, {"type": "array"})
+        if not rerr and isinstance(raw, list) and all(isinstance(x, dict) for x in raw):
+            changed = False
+            for x in raw:
+                t = x.get("template")
+                if isinstance(t, str):
+                    norm = _TEMPLATE_ALIASES.get(t.strip().lower()) or t.strip().lower()
+                    if norm != t and norm in TEMPLATES:
+                        x["template"] = norm
+                        changed = True
+            if changed:
+                import json as _json
+                return parse_reply(_json.dumps(raw), STATEMENT_SCHEMA)
+    return data, err
 
 
 def check_cell(statements: list[dict], doc: CellDoc, owner_of: dict[str, str], cfg: RequirementsConfig) -> list[Problem]:
